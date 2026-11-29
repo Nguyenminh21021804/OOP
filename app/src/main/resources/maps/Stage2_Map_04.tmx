@@ -164,26 +164,26 @@
    </properties>
    <point/>
   </object>
-  <object id="134" name="spawn_enemy" x="150.1" y="117.2">
+  <object id="134" name="spawn_enemy" x="150.1" y="114">
    <properties>
     <property name="monster" value="CHORT"/>
    </properties>
    <point/>
   </object>
-  <object id="135" name="spawn_enemy" x="171.9" y="39.7">
+  <object id="135" name="spawn_enemy" x="176" y="88">
    <properties>
     <property name="monster" value="WOGOL"/>
     <property name="variant" value="elite"/>
    </properties>
    <point/>
   </object>
-  <object id="136" name="spawn_enemy" x="195.7" y="167.6">
+  <object id="136" name="spawn_enemy" x="176" y="172">
    <properties>
     <property name="monster" value="ICE_ZOMBIE"/>
    </properties>
    <point/>
   </object>
-  <object id="137" name="spawn_enemy" x="220.9" y="98.3">
+  <object id="137" name="spawn_enemy" x="220.9" y="104">
    <properties>
     <property name="monster" value="LIZARD"/>
    </properties>
@@ -195,13 +195,13 @@
    </properties>
    <point/>
   </object>
-  <object id="139" name="spawn_enemy" x="312.4" y="100.3">
+  <object id="139" name="spawn_enemy" x="312.4" y="104">
    <properties>
     <property name="monster" value="NECROMANCER"/>
    </properties>
    <point/>
   </object>
-  <object id="140" name="spawn_enemy" x="167.6" y="138">
+  <object id="140" name="spawn_enemy" x="184" y="116">
    <properties>
     <property name="monster" value="DOC"/>
    </properties>

@@ -382,10 +382,7 @@ public class PlayScreen extends GameScreen {
             }
 
             env.add(player);
-            int enemyCount = spawnMapEnemies(mapPath, env);
-            if (RoomData.current() != null) {
-                RoomData.current().setPits(hazards.pits);
-            }
+            int enemyCount = spawnMapEnemies(mapPath, env, hazards);
             Game.world().loadEnvironment(env);
 
             if (Game.world().camera() != null) {
@@ -405,9 +402,13 @@ public class PlayScreen extends GameScreen {
         }
     }
 
-    private int spawnMapEnemies(String mapPath, Environment env) {
+    private int spawnMapEnemies(String mapPath, Environment env, MapHazardLoader.LoadResult hazards) {
         try {
             RoomData room = RoomData.load("/" + mapPath);
+            if (hazards != null) {
+                room.setPits(hazards.pits);
+                room.setTraps(hazards.traps);
+            }
             RoomData.setCurrent(room);
 
             GamePlayScreen.loadAllMonsterSprites();
@@ -423,7 +424,7 @@ public class PlayScreen extends GameScreen {
                 } else if (boss instanceof ZombieBossEnemy zb) {
                     zb.configureForMapArena();
                 }
-                boss.placeFeetAt(bs.x, bs.y);
+                placeEnemySafely(boss, bs.x, bs.y, room);
                 env.add(boss);
                 activeBosses.add(boss);
                 spawned++;
@@ -441,14 +442,14 @@ public class PlayScreen extends GameScreen {
                     if (type == MonsterType.BIG_DEMON) {
                         DemonBossEnemy boss = new DemonBossEnemy();
                         boss.configureForMapArena();
-                        boss.placeFeetAt(s.x, s.y);
+                        placeEnemySafely(boss, s.x, s.y, room);
                         env.add(boss);
                         activeBosses.add(boss);
                         spawned++;
                     } else if (type == MonsterType.BIG_ZOMBIE) {
                         ZombieBossEnemy boss = new ZombieBossEnemy();
                         boss.configureForMapArena();
-                        boss.placeFeetAt(s.x, s.y);
+                        placeEnemySafely(boss, s.x, s.y, room);
                         env.add(boss);
                         activeBosses.add(boss);
                         spawned++;
@@ -459,7 +460,7 @@ public class PlayScreen extends GameScreen {
                                 : enemy.getMaxHealth();
                         int scaledDmg = Math.max(1, (int) Math.round(enemy.getDamage() / 5.0));
                         enemy.scaleForMap(scaledHp, scaledDmg);
-                        enemy.placeFeetAt(s.x, s.y);
+                        placeEnemySafely(enemy, s.x, s.y, room);
                         env.add(enemy);
                         spawned++;
                     }
@@ -472,6 +473,35 @@ public class PlayScreen extends GameScreen {
             System.err.println("[PlayScreen] Loi spawn quai cho " + mapPath + ": " + ex.getMessage());
             return 0;
         }
+    }
+
+    /** Đặt quái tại (x, y); nếu vị trí đó vướng tường hoặc bẫy/hố thì dịch ra điểm an toàn gần nhất. */
+    private static void placeEnemySafely(Enemy enemy, double x, double y, RoomData room) {
+        if (room == null) {
+            enemy.placeFeetAt(x, y);
+            return;
+        }
+        double fw = enemy.getFootWidth();
+        double fh = enemy.getFootHeight();
+        double pad = 4.0;
+        Rectangle2D desired = new Rectangle2D.Double(x - fw / 2.0 - pad, y - fh / 2.0 - pad, fw + pad * 2.0, fh + pad * 2.0);
+        if (!room.isHazardOrBlocked(desired)) {
+            enemy.placeFeetAt(x, y);
+            return;
+        }
+        for (int radius = 8; radius <= 48; radius += 8) {
+            for (int i = 0; i < 16; i++) {
+                double ang = (2.0 * Math.PI * i) / 16.0;
+                double cx = x + Math.cos(ang) * radius;
+                double cy = y + Math.sin(ang) * radius;
+                Rectangle2D candidate = new Rectangle2D.Double(cx - fw / 2.0 - pad, cy - fh / 2.0 - pad, fw + pad * 2.0, fh + pad * 2.0);
+                if (!room.isHazardOrBlocked(candidate)) {
+                    enemy.placeFeetAt(cx, cy);
+                    return;
+                }
+            }
+        }
+        enemy.placeFeetAt(x, y);
     }
 
     private Enemy createBossByMonsterName(String monsterName, String mapPath) {

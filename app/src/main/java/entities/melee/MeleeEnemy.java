@@ -207,7 +207,7 @@ public class MeleeEnemy extends Enemy {
         double want = windupRecoilPx * progress;
         if (want - recoilApplied > 0) {
             double delta = want - recoilApplied;
-            moveBy(-Math.cos(lockedAngleRad) * delta, -Math.sin(lockedAngleRad) * delta);
+            moveByAi(-Math.cos(lockedAngleRad) * delta, -Math.sin(lockedAngleRad) * delta);
             recoilApplied = want;
         }
 
@@ -219,7 +219,7 @@ public class MeleeEnemy extends Enemy {
 
         if (now - stateStartTime >= currentWindupMs) {
             // Bật tới trước khi chém (bù lại phần đã lùi)
-            moveBy(Math.cos(lockedAngleRad) * recoilApplied, Math.sin(lockedAngleRad) * recoilApplied);
+            moveByAi(Math.cos(lockedAngleRad) * recoilApplied, Math.sin(lockedAngleRad) * recoilApplied);
             recoilApplied = 0;
             changeState(State.STRIKE, now);
             performStrike();
@@ -320,7 +320,7 @@ public class MeleeEnemy extends Enemy {
             return;
         }
         double step = moveSpeed * 0.6 * tickSeconds;
-        moveBy(vx / vlen * step, vy / vlen * step);
+        moveByAi(vx / vlen * step, vy / vlen * step);
     }
 
     /** [GĐ9] Quái vây: khi còn xa thì nhắm tới điểm trên vòng tròn quanh mục tiêu thay vì lao thẳng. */
@@ -365,7 +365,14 @@ public class MeleeEnemy extends Enemy {
             return null;
         }
         double angle = 2 * Math.PI * index / total;
-        return new Point2D.Double(goal.getX() + Math.cos(angle) * ring, goal.getY() + Math.sin(angle) * ring);
+        Point2D p = new Point2D.Double(goal.getX() + Math.cos(angle) * ring, goal.getY() + Math.sin(angle) * ring);
+        RoomData room = RoomData.current();
+        if (room != null && room.isHazardOrBlocked(new Rectangle2D.Double(
+                p.getX() - getFootWidth() / 2.0, p.getY() - getFootHeight() / 2.0,
+                getFootWidth(), getFootHeight()))) {
+            return null;
+        }
+        return p;
     }
 
     @Override

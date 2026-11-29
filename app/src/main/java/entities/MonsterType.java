@@ -23,33 +23,33 @@ public enum MonsterType {
     //  ORCS: sức mạnh thô, đẩy lùi
     // ------------------------------------------------------------------
     //          prefix         phe              vai          hp  dmg spd  tầm  phátHiện hồiChiêu windup strike recover lunge
-    ORC_WARRIOR("orc_warrior", Faction.ORCS,    Role.MELEE,   30,  5, 60f,  28, 160, 1200, 400, 120, 300, 10),
-    MASKED_ORC ("masked_orc",  Faction.ORCS,    Role.MELEE,   45,  8, 32f,  34, 150, 1800, 600, 150, 500,  0),
-    ORC_SHAMAN ("orc-shaman",  Faction.ORCS,     Role.RANGED, 140, 16,  95f, 380, 550, 1500, 120, 0, 260, 0),
-    OGRE       ("ogre",        Faction.ORCS,    Role.BOSS,   300, 15, 28f,  44, 260, 2000, 700, 150, 700,  0),
+    ORC_WARRIOR("orc_warrior", Faction.ORCS,    Role.MELEE,   30,  5, 38f,  28, 160, 1200, 400, 120, 300, 10),
+    MASKED_ORC ("masked_orc",  Faction.ORCS,    Role.MELEE,   45,  8, 26f,  34, 150, 1800, 600, 150, 500,  0),
+    ORC_SHAMAN ("orc-shaman",  Faction.ORCS,     Role.RANGED, 140, 16,  60f, 380, 550, 1500, 120, 0, 260, 0),
+    OGRE       ("ogre",        Faction.ORCS,    Role.BOSS,   300, 15, 26f,  44, 260, 2000, 700, 150, 700,  0),
 
     // ------------------------------------------------------------------
     //  UNDEADS: độc, lạnh, đông đảo
     // ------------------------------------------------------------------
-    ZOMBIE     ("zombie",      Faction.UNDEADS, Role.MELEE,   50,  6, 22f,  26, 140, 1500, 550, 120, 450,  0),
-    TINY_ZOMBIE("tiny_zombie", Faction.UNDEADS, Role.MELEE,   12,  3, 60f,  20, 180,  900, 250, 100, 200, 12),
-    SKELET     ("skelet",      Faction.UNDEADS,  Role.RANGED, 100, 14,  50f, 250, 450, 1500, 120, 0, 260, 0),
-    ICE_ZOMBIE ("ice_zombie",  Faction.UNDEADS,  Role.RANGED, 150, 15,  90f, 380, 550, 1400, 150, 0, 320, 0),
-    BIG_ZOMBIE ("big_zombie",  Faction.UNDEADS, Role.BOSS,   280, 12, 24f,  44, 260, 2000, 700, 150, 700,  0),
+    ZOMBIE     ("zombie",      Faction.UNDEADS, Role.MELEE,   50,  6, 18f,  26, 140, 1500, 550, 120, 450,  0),
+    TINY_ZOMBIE("tiny_zombie", Faction.UNDEADS, Role.MELEE,   12,  3, 44f,  20, 180,  900, 250, 100, 200, 12),
+    SKELET     ("skelet",      Faction.UNDEADS,  Role.RANGED, 100, 14,  46f, 250, 450, 1500, 120, 0, 260, 0),
+    ICE_ZOMBIE ("ice_zombie",  Faction.UNDEADS,  Role.RANGED, 150, 15,  54f, 380, 550, 1400, 150, 0, 320, 0),
+    BIG_ZOMBIE ("big_zombie",  Faction.UNDEADS, Role.BOSS,   280, 12, 22f,  44, 260, 2000, 700, 150, 700,  0),
 
     // ------------------------------------------------------------------
     //  DEMONS: lửa, bùng nổ
     // ------------------------------------------------------------------
-    CHORT      ("chort",       Faction.DEMONS,  Role.MELEE,   35,  8, 40f,  30, 170, 1400, 300, 120, 400, 16),
-    WOGOL      ("wogol",       Faction.DEMONS,  Role.MELEE,   22,  4, 55f,  24, 170,  700, 200, 100, 150,  6),
-    IMP        ("imp",         Faction.DEMONS,   Role.RANGED,  60,  8, 140f, 350, 500,  600,  80, 0, 200, 0),
-    NECROMANCER("necromancer", Faction.DEMONS,   Role.RANGED, 100, 18,  45f, 280, 500, 2500, 140, 0, 300, 0),
-    BIG_DEMON  ("big_demon",   Faction.DEMONS,  Role.BOSS,   260, 14, 34f,  44, 260, 1800, 600, 150, 600,  0),
+    CHORT      ("chort",       Faction.DEMONS,  Role.MELEE,   35,  8, 32f,  30, 170, 1400, 300, 120, 400, 16),
+    WOGOL      ("wogol",       Faction.DEMONS,  Role.MELEE,   22,  4, 38f,  24, 170,  700, 200, 100, 150,  6),
+    IMP        ("imp",         Faction.DEMONS,   Role.RANGED,  60,  8, 72f, 350, 500,  600,  80, 0, 200, 0),
+    NECROMANCER("necromancer", Faction.DEMONS,   Role.RANGED, 100, 18,  42f, 280, 500, 2500, 140, 0, 300, 0),
+    BIG_DEMON  ("big_demon",   Faction.DEMONS,  Role.BOSS,   260, 14, 30f,  44, 260, 1800, 600, 150, 600,  0),
     // ------------------------------------------------------------------
     //  NEUTRAL
     // ------------------------------------------------------------------
-    DOC        ("doc",         Faction.NEUTRAL,  Role.RANGED,  90, 12, 125f, 320, 450,  900, 100, 0, 240, 0),
-    LIZARD     ("lizard-f",    Faction.NEUTRAL,  Role.RANGED, 110, 18, 120f, 400, 550, 1000,   0, 0,   0, 0);
+    DOC        ("doc",         Faction.NEUTRAL,  Role.RANGED,  90, 12, 64f, 320, 450,  900, 100, 0, 240, 0),
+    LIZARD     ("lizard-f",    Faction.NEUTRAL,  Role.RANGED, 110, 18, 64f, 400, 550, 1000,   0, 0,   0, 0);
     // ==================================================================
 
     /** Phe của quái, kèm màu chủ đạo dùng cho hiệu ứng (nháy, vệt chém, hạt). */

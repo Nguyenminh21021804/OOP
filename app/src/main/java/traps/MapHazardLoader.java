@@ -62,6 +62,7 @@ public final class MapHazardLoader {
 
     public static class LoadResult {
         public final List<Rectangle2D> pits = new ArrayList<>();
+        public final List<Rectangle2D> traps = new ArrayList<>();
         public int trapCount = 0;
         public int objectCount = 0;
         public int pickupCount = 0;
@@ -318,11 +319,13 @@ public final class MapHazardLoader {
                 long delayMs = parseDelayMs(props);
                 String tag = firstNonEmpty(templateAttr, firstNonEmpty(name, layerName));
 
-                env.add(new FloorTrapEntity(
+                FloorTrapEntity trap = new FloorTrapEntity(
                         player, trapKind, tag, x, y, anchorAtBottom, w, h,
                         frameList.toArray(new BufferedImage[0]),
                         toIntArray(durList), flipH, flipV, rotation, damage, delayMs, true
-                ));
+                );
+                env.add(trap);
+                result.traps.add(trap.getDamageBox());
                 result.trapCount++;
                 continue;
             }
@@ -432,12 +435,14 @@ public final class MapHazardLoader {
 
                     // Tile Layer đã được LITIengine MapRenderer tự vẽ đúng đồ họa gốc của map
                     boolean drawOverTile = frameList.size() > 1;
-                    env.add(new FloorTrapEntity(
+                    FloorTrapEntity trap = new FloorTrapEntity(
                             player, kind, "layer:" + tl.name,
                             c * tileW, r * tileH, false, tileW, tileH,
                             frameList.toArray(new BufferedImage[0]),
                             toIntArray(durList), false, false, 0.0, DEFAULT_TRAP_DAMAGE, 0L, drawOverTile
-                    ));
+                    );
+                    env.add(trap);
+                    result.traps.add(trap.getDamageBox());
                     result.trapCount++;
                 }
             }

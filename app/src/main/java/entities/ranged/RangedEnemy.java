@@ -516,7 +516,7 @@ public abstract class RangedEnemy extends Enemy {
                 if (!canStandFeetAt(fx, fy, room)) {
                     continue;
                 }
-                if (room != null && !room.isPathClear(myFeet.getX(), myFeet.getY(), fx, fy, getFootWidth(), getFootHeight())) {
+                if (room != null && !room.isSafePath(myFeet.getX(), myFeet.getY(), fx, fy, getFootWidth(), getFootHeight())) {
                     continue;
                 }
 
@@ -547,24 +547,17 @@ public abstract class RangedEnemy extends Enemy {
         double fw = getFootWidth();
         double fh = getFootHeight();
         Rectangle2D foot = new Rectangle2D.Double(fx - fw / 2.0, fy - fh / 2.0, fw, fh);
-        if (room != null) {
-            if (room.blocks(foot)) {
-                return false;
-            }
-            for (Rectangle2D pit : room.getPits()) {
-                if (pit.intersects(foot)) {
-                    return false;
-                }
-            }
+        if (room != null && room.isHazardOrBlocked(foot)) {
+            return false;
         }
         double entityX = fx - getWidth() / 2.0;
         double entityY = fy - getHeight() + fh / 2.0;
-        return canOccupy(entityX, entityY);
+        return canOccupySafely(entityX, entityY);
     }
 
     /**
      * Strafe vuông góc với hướng nhìn mục tiêu đồng thời duy trì khoảng cách lý tưởng.
-     * Nếu hướng strafe bị tường hoặc hố chặn thì tự động đảo chiều ngay.
+     * Nếu hướng strafe bị tường, hố hoặc bẫy sàn chặn thì tự động đảo chiều ngay.
      */
     protected void strafeAndMaintainDistance(ICombatEntity target) {
         if (target == null || tickSeconds <= 0) return;
@@ -604,14 +597,14 @@ public abstract class RangedEnemy extends Enemy {
         dirY /= len;
 
         double probeDist = 10.0;
-        if (!canStepInDirection(dirX, dirY, probeDist)) {
+        if (!canStepSafelyInDirection(dirX, dirY, probeDist)) {
             double altDirX = uy * strafeDirection + ux * radialBias;
             double altDirY = -ux * strafeDirection + uy * radialBias;
             double altLen = Math.hypot(altDirX, altDirY);
             altDirX /= altLen;
             altDirY /= altLen;
 
-            if (canStepInDirection(altDirX, altDirY, probeDist)) {
+            if (canStepSafelyInDirection(altDirX, altDirY, probeDist)) {
                 if (now - lastWallFlipTime >= 180) {
                     strafeDirection = -strafeDirection;
                     lastStrafeSwitchTime = now;
@@ -620,7 +613,7 @@ public abstract class RangedEnemy extends Enemy {
                 dirX = altDirX;
                 dirY = altDirY;
             } else {
-                // Cả hai bên đều bị tường chắn -> đứng yên nhắm mục tiêu, tránh cọ tường
+                // Cả hai bên đều bị tường/bẫy chắn -> đứng yên nhắm mục tiêu, tránh bước vào bẫy
                 faceTarget(target);
                 return;
             }
@@ -636,8 +629,8 @@ public abstract class RangedEnemy extends Enemy {
     }
 
     /**
-     * Chạy lùi thông minh (Wall-aware Kiting):
-     * Nếu lùi thẳng bị tường/góc phòng chặn sẽ tự rẽ lệch góc 35°..135° trượt thoát theo bờ tường.
+     * Chạy lùi thông minh (Wall & Trap-aware Kiting):
+     * Nếu lùi thẳng bị tường/bẫy/góc phòng chặn sẽ tự rẽ lệch góc 35°..135° trượt thoát theo bờ an toàn.
      */
     protected void moveAway(Point2D from) {
         if (from == null) return;
@@ -655,8 +648,8 @@ public abstract class RangedEnemy extends Enemy {
         }
 
         double[] offsetsDeg = {0, 35, -35, 70, -70, 105, -105, 135, -135};
-        double bestDirX = Math.cos(baseAngle);
-        double bestDirY = Math.sin(baseAngle);
+        double bestDirX = 0;
+        double bestDirY = 0;
         double bestScore = -Double.MAX_VALUE;
         RoomData room = RoomData.current();
         Point2D myFeet = feetCenter();
@@ -665,13 +658,16 @@ public abstract class RangedEnemy extends Enemy {
             double ang = baseAngle + Math.toRadians(deg);
             double cx = Math.cos(ang);
             double cy = Math.sin(ang);
-            if (!canStepInDirection(cx, cy, 8.0)) {
+            if (!canStepSafelyInDirection(cx, cy, 8.0)) {
                 continue;
             }
             double probeDist = 20.0;
             double px = myFeet.getX() + cx * probeDist;
             double py = myFeet.getY() + cy * probeDist;
-            double clearFactor = canStandFeetAt(px, py, room) ? 1.0 : 0.45;
+            boolean fullClear = (room == null
+                    ? canStandFeetAt(px, py, null)
+                    : canStandFeetAt(px, py, room) && room.isSafePath(myFeet.getX(), myFeet.getY(), px, py, getFootWidth(), getFootHeight()));
+            double clearFactor = fullClear ? 1.0 : 0.45;
             double awayAlignment = Math.cos(Math.toRadians(deg)); // 1.0 là lùi thẳng, -0.7 là lách góc
             double score = awayAlignment * 1.1 + clearFactor;
             if (score > bestScore) {
@@ -681,14 +677,26 @@ public abstract class RangedEnemy extends Enemy {
             }
         }
 
+        if (bestScore == -Double.MAX_VALUE) {
+            // Bị kẹp giữa tường và bẫy/hố: đứng yên quay mặt nhắm mục tiêu
+            faceTarget(target);
+            return;
+        }
+
         faceMovement(bestDirX);
         stepToward(new Point2D.Double(myCenter.getX() + bestDirX * Math.max(18.0, safeDistance),
-                myCenter.getY() + bestDirY * Math.max(18.0, safeDistance)), this.moveSpeed);
+                myCenter.getY() + bestDirY * Math.max(18.0, safeDistance)), this.moveSpeed * 0.9);
     }
 
-    private boolean canStepInDirection(double dirX, double dirY, double dist) {
+    private boolean canStepSafelyInDirection(double dirX, double dirY, double dist) {
         Point2D myFeet = feetCenter();
-        return canStandFeetAt(myFeet.getX() + dirX * dist, myFeet.getY() + dirY * dist, RoomData.current());
+        RoomData room = RoomData.current();
+        double tx = myFeet.getX() + dirX * dist;
+        double ty = myFeet.getY() + dirY * dist;
+        if (!canStandFeetAt(tx, ty, room)) {
+            return false;
+        }
+        return room == null || room.isSafePath(myFeet.getX(), myFeet.getY(), tx, ty, getFootWidth(), getFootHeight());
     }
 
     @Override

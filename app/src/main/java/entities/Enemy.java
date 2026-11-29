@@ -230,22 +230,31 @@ public abstract class Enemy extends Creature implements IUpdateable {
         }
 
         double step = Math.min(len, pixelsPerSecond * tickSeconds);
-        moveBy(dx / len * step, dy / len * step);
+        moveByAi(dx / len * step, dy / len * step);
 
         emitDust(dx / len, dy / len);
     }
 
+    /** Di chuyển theo AI: tránh tường, hố và bẫy sàn. */
+    protected void moveByAi(double dx, double dy) {
+        moveByInternal(dx, dy, true);
+    }
+
     /** Di chuyển một đoạn (dx, dy), tôn trọng tường và trượt dọc tường khi bị chặn. */
     protected void moveBy(double dx, double dy) {
+        moveByInternal(dx, dy, false);
+    }
+
+    private void moveByInternal(double dx, double dy, boolean avoidHazards) {
         double nx = getX() + dx;
         double ny = getY() + dy;
         double prevX = getX();
         double prevY = getY();
-        if (canOccupy(nx, ny)) {
+        if (canOccupyInternal(nx, ny, avoidHazards)) {
             setLocation(nx, ny);
-        } else if (canOccupy(nx, getY())) {      // trượt dọc theo tường
+        } else if (canOccupyInternal(nx, getY(), avoidHazards)) {      // trượt dọc theo tường/bẫy
             setLocation(nx, getY());
-        } else if (canOccupy(getX(), ny)) {
+        } else if (canOccupyInternal(getX(), ny, avoidHazards)) {
             setLocation(getX(), ny);
         }
         if (Math.hypot(getX() - prevX, getY() - prevY) > 1e-4) {
@@ -269,7 +278,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
             return;
         }
         double step = Math.min(len, pixelsPerSecond * tickSeconds);
-        moveBy(dx / len * step, dy / len * step);
+        moveByAi(dx / len * step, dy / len * step);
 
         emitDust(dx / len, dy / len);
     }
@@ -281,6 +290,27 @@ public abstract class Enemy extends Creature implements IUpdateable {
     protected boolean canOccupy(double x, double y) {
         RoomData room = RoomData.current();
         return room == null || !room.blocks(footprintAt(x, y));
+    }
+
+    /** Kiểm tra vị trí (x, y) vừa không chạm tường vừa không bước vào hố/bẫy sàn. */
+    protected boolean canOccupySafely(double x, double y) {
+        if (!canOccupy(x, y)) {
+            return false;
+        }
+        RoomData room = RoomData.current();
+        if (room == null) {
+            return true;
+        }
+        // Nếu đang đứng trên vùng an toàn thì AI tuyệt đối không bước vào bẫy hoặc hố
+        if (!room.isHazard(footprintAt(getX(), getY()))) {
+            return !room.isHazard(footprintAt(x, y));
+        }
+        // Nếu chẳng may bị đẩy văng lên bẫy trước đó thì cho phép bước ra
+        return true;
+    }
+
+    private boolean canOccupyInternal(double x, double y, boolean avoidHazards) {
+        return avoidHazards ? canOccupySafely(x, y) : canOccupy(x, y);
     }
 
     /**
@@ -339,15 +369,15 @@ public abstract class Enemy extends Creature implements IUpdateable {
             return;
         }
 
-        // Chọn điểm tự do trong lãnh thổ mà đi thẳng từ chỗ đang đứng tới được
+        // Chọn điểm tự do (không tường, không bẫy/hố) trong lãnh thổ mà đi thẳng tới được
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = r.nextDouble(0, Math.PI * 2);
             double dist = PATROL_MIN_STEP + r.nextDouble() * (patrolRadius - PATROL_MIN_STEP);
             Point2D p = new Point2D.Double(home.getX() + Math.cos(angle) * dist, home.getY() + Math.sin(angle) * dist);
-            boolean free = room == null || !room.blocks(new Rectangle2D.Double(
+            boolean free = room == null || !room.isHazardOrBlocked(new Rectangle2D.Double(
                     p.getX() - footWidth / 2, p.getY() - footHeight / 2, footWidth, footHeight));
             boolean reachable = room == null
-                    || room.isPathClear(me.getX(), me.getY(), p.getX(), p.getY(), footWidth, footHeight);
+                    || room.isSafePath(me.getX(), me.getY(), p.getX(), p.getY(), footWidth, footHeight);
             if (free && reachable) {
                 idleSpot = p;
                 double travelMs = me.distance(p) / Math.max(1, speed) * 1000;
@@ -449,7 +479,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
         }
         Point2D next = goalFeet;
         RoomData room = RoomData.current();
-        if (room != null && !room.isPathClear(me.getX(), me.getY(), goalFeet.getX(), goalFeet.getY(), footWidth, footHeight)) {
+        if (room != null && !room.isSafePath(me.getX(), me.getY(), goalFeet.getX(), goalFeet.getY(), footWidth, footHeight)) {
             Point2D waypoint = PathField.toward(room, goalFeet, footWidth, footHeight).nextWaypoint(me);
             if (waypoint != null) {
                 next = waypoint;
@@ -504,7 +534,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
             return;
         }
         double step = SEPARATION_SPEED * tickSeconds * Math.min(1.0, len);
-        moveBy(pushX / len * step, pushY / len * step);
+        moveByAi(pushX / len * step, pushY / len * step);
     }
 
     // =====================================================================

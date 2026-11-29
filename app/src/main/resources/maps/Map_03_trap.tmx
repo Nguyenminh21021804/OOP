@@ -159,43 +159,43 @@
   <object id="58" template="spike_cycle.tx" type="spike_trap" x="144" y="64"/>
   <object id="59" template="spike_cycle.tx" type="spike_trap" x="144" y="48"/>
   <object id="60" template="spike_cycle.tx" type="spike_trap" x="256" y="48"/>
-  <object id="61" name="spawn_enemy" x="70.5" y="40.5">
+  <object id="61" name="spawn_enemy" x="48" y="164">
    <properties>
     <property name="monster" value="TINY_ZOMBIE"/>
    </properties>
    <point/>
   </object>
-  <object id="62" name="spawn_enemy" x="66.5" y="182">
+  <object id="62" name="spawn_enemy" x="136" y="88">
    <properties>
     <property name="monster" value="ORC_WARRIOR"/>
    </properties>
    <point/>
   </object>
-  <object id="63" name="spawn_enemy" x="147.5" y="86.5">
-   <properties>
-    <property name="monster" value="ORC_WARRIOR"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="64" name="spawn_enemy" x="124" y="145.5">
+  <object id="63" name="spawn_enemy" x="136" y="132">
    <properties>
     <property name="monster" value="MASKED_ORC"/>
    </properties>
    <point/>
   </object>
-  <object id="65" name="spawn_enemy" x="224" y="96">
+  <object id="64" name="spawn_enemy" x="178" y="180">
    <properties>
     <property name="monster" value="WOGOL"/>
    </properties>
    <point/>
   </object>
-  <object id="66" name="spawn_enemy" x="303" y="87">
+  <object id="65" name="spawn_enemy" x="216" y="104">
    <properties>
     <property name="monster" value="DOC"/>
    </properties>
    <point/>
   </object>
-  <object id="67" name="spawn_enemy" x="294.5" y="182.5">
+  <object id="66" name="spawn_enemy" x="304" y="64">
+   <properties>
+    <property name="monster" value="ORC_WARRIOR"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="67" name="spawn_enemy" x="304" y="152">
    <properties>
     <property name="monster" value="SKELET"/>
    </properties>

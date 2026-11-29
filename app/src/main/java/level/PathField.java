@@ -36,11 +36,11 @@ public final class PathField {
     private final int requestedGx;
     private final int requestedGy;
 
-    /** Lấy bản đồ khoảng cách tới goalFeet (dùng lại bản cũ nếu mục tiêu vẫn ở cùng ô). */
+    /** Lấy bản đồ khoảng cách tới goalFeet (dùng lại bản cũ nếu mục tiêu vẫn ở cùng ô và danh sách bẫy chưa đổi). */
     public static PathField toward(RoomData room, Point2D goalFeet, double footW, double footH) {
         int gx = (int) Math.floor(goalFeet.getX() / CELL);
         int gy = (int) Math.floor(goalFeet.getY() / CELL);
-        String key = footW + "x" + footH + "@" + gx + "," + gy;
+        String key = footW + "x" + footH + "@" + gx + "," + gy + "#h" + room.getHazardRevision();
         PathField cached = CACHE.get(key);
         if (cached != null && cached.room == room) {
             return cached;
@@ -67,14 +67,14 @@ public final class PathField {
             for (int cx = 0; cx < cols; cx++) {
                 double fx = (cx + 0.5) * CELL;
                 double fy = (cy + 0.5) * CELL;
-                free[cy * cols + cx] = !room.blocks(
+                free[cy * cols + cx] = !room.isHazardOrBlocked(
                         new Rectangle2D.Double(fx - footW / 2, fy - footH / 2, footW, footH));
             }
         }
 
         dist = new float[cols * rows];
         Arrays.fill(dist, INF);
-        int goal = nearestFree(clampX(gx), clampY(gy), 3);   // mục tiêu sát tường thì lấy ô tự do gần nhất
+        int goal = nearestFree(clampX(gx), clampY(gy), 6);   // mục tiêu sát tường hoặc đứng trên bẫy thì lấy ô an toàn gần nhất
         if (goal >= 0) {
             dijkstra(goal);
         }
@@ -140,7 +140,7 @@ public final class PathField {
         int cy = clampY((int) Math.floor(me.getY() / CELL));
         int cur = cy * cols + cx;
         if (!free[cur] || dist[cur] == INF) {
-            cur = nearestReachable(cx, cy, 2);   // đứng sát tường làm ô hiện tại bị chặn: lấy ô gần nhất
+            cur = nearestReachable(cx, cy, 3);   // đứng sát tường/bẫy làm ô hiện tại bị chặn: lấy ô gần nhất
             if (cur < 0) {
                 return null;
             }
@@ -159,7 +159,7 @@ public final class PathField {
             walker = next;
             if (best < 0) {
                 best = next;   // luôn có ít nhất ô kế tiếp
-            } else if (room.isPathClear(me.getX(), me.getY(), centerX(walker), centerY(walker), footW, footH)) {
+            } else if (room.isSafePath(me.getX(), me.getY(), centerX(walker), centerY(walker), footW, footH)) {
                 best = walker;
             }
             if (dist[walker] == 0) {

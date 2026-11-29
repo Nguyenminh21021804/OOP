@@ -61,6 +61,8 @@ public final class RoomData {
     private final List<Spawn> bossSpawns = new ArrayList<>();
     private final Map<String, Rectangle2D> doors = new LinkedHashMap<>();
     private List<Rectangle2D> pits = Collections.emptyList();
+    private List<Rectangle2D> traps = Collections.emptyList();
+    private int hazardRevision = 0;
     private Point2D playerSpawn;
     private Point2D bossSpawn;
 
@@ -143,12 +145,45 @@ public final class RoomData {
         return false;
     }
 
+    /** true nếu hình chữ nhật r chạm hố hoặc bẫy sàn. */
+    public boolean isHazard(Rectangle2D r) {
+        if (r == null) {
+            return false;
+        }
+        for (Rectangle2D p : pits) {
+            if (p.intersects(r)) {
+                return true;
+            }
+        }
+        for (Rectangle2D t : traps) {
+            if (t.intersects(r)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** true nếu hình chữ nhật r chạm tường, ra ngoài map, hoặc chạm bẫy/hố. */
+    public boolean isHazardOrBlocked(Rectangle2D r) {
+        return blocks(r) || isHazard(r);
+    }
+
     /**
      * Kiểm tra một hộp w x h (tâm di chuyển từ (x1, y1) tới (x2, y2)) có đi thẳng được không,
      * tức là suốt đoạn đường không chạm tường. Lấy mẫu mỗi ~3px.
      * Dùng hộp lớn (kích thước chân quái) để kiểm tra đi lại, hộp nhỏ (2x2) để kiểm tra tầm nhìn/đánh.
      */
     public boolean isPathClear(double x1, double y1, double x2, double y2, double w, double h) {
+        return isPathClearInternal(x1, y1, x2, y2, w, h, false);
+    }
+
+    /** Giống isPathClear nhưng tránh cả tường, hố và bẫy sàn. */
+    public boolean isSafePath(double x1, double y1, double x2, double y2, double w, double h) {
+        return isPathClearInternal(x1, y1, x2, y2, w, h, true);
+    }
+
+    private boolean isPathClearInternal(double x1, double y1, double x2, double y2,
+                                        double w, double h, boolean avoidHazards) {
         double dx = x2 - x1;
         double dy = y2 - y1;
         int steps = (int) Math.ceil(Math.hypot(dx, dy) / 3.0);
@@ -156,7 +191,8 @@ public final class RoomData {
             double t = steps == 0 ? 0 : (double) i / steps;
             double cx = x1 + dx * t;
             double cy = y1 + dy * t;
-            if (blocks(new Rectangle2D.Double(cx - w / 2, cy - h / 2, w, h))) {
+            Rectangle2D box = new Rectangle2D.Double(cx - w / 2, cy - h / 2, w, h);
+            if (avoidHazards ? isHazardOrBlocked(box) : blocks(box)) {
                 return false;
             }
         }
@@ -172,6 +208,15 @@ public final class RoomData {
     public Point2D getBossSpawn() { return bossSpawn; }
     public Rectangle2D getDoor(String name) { return doors.get(name); }
     public Map<String, Rectangle2D> getDoors() { return Collections.unmodifiableMap(doors); }
-    public void setPits(List<Rectangle2D> pits) { this.pits = (pits != null) ? pits : Collections.emptyList(); }
+    public void setPits(List<Rectangle2D> pits) {
+        this.pits = (pits != null) ? pits : Collections.emptyList();
+        this.hazardRevision++;
+    }
     public List<Rectangle2D> getPits() { return Collections.unmodifiableList(pits); }
+    public void setTraps(List<Rectangle2D> traps) {
+        this.traps = (traps != null) ? traps : Collections.emptyList();
+        this.hazardRevision++;
+    }
+    public List<Rectangle2D> getTraps() { return Collections.unmodifiableList(traps); }
+    public int getHazardRevision() { return hazardRevision; }
 }

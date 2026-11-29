@@ -88,8 +88,8 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.playerControlled = false;
         this.setTeam(TEAM_ENEMY);
         this.scaleForMap(140, 2);
-        this.mapMoveSpeedP1 = 36.0;
-        this.mapMoveSpeedP2 = 50.0;
+        this.mapMoveSpeedP1 = 30.0;
+        this.mapMoveSpeedP2 = 42.0;
         this.moveSpeed = (float) mapMoveSpeedP1;
         this.setVelocity(this.moveSpeed);
         this.detectionRange = 10000.0;
@@ -343,8 +343,8 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         }
 
         if (dist > stopDist) {
+            chaseStep();
             faceMovement(dx);
-            moveTowards(targetPos);
         } else {
             faceTarget(target);
         }
@@ -604,7 +604,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
                 java.awt.geom.Rectangle2D r = new java.awt.geom.Rectangle2D.Double(
                         sx - minion.getFootWidth() / 2.0, sy - minion.getFootHeight() / 2.0,
                         minion.getFootWidth(), minion.getFootHeight());
-                if (level.RoomData.current().blocks(r)) {
+                if (level.RoomData.current().isHazardOrBlocked(r)) {
                     minion.placeFeetAt(getFeetCenter().getX(), sy);
                 }
             }

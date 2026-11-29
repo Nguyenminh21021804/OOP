@@ -174,8 +174,8 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         this.playerControlled = false;
         this.setTeam(TEAM_ENEMY);
         this.scaleForMap(120, 2);
-        this.mapMoveSpeedP1 = 42.0;
-        this.mapMoveSpeedP2 = 58.0;
+        this.mapMoveSpeedP1 = 34.0;
+        this.mapMoveSpeedP2 = 46.0;
         this.moveSpeed = (float) mapMoveSpeedP1;
         this.setVelocity(this.moveSpeed);
         this.detectionRange = 10000.0;
@@ -430,13 +430,13 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             }
         }
 
-        // Di chuyển tiếp cận mục tiêu: Chỉ tiến tới khi chưa áp sát
+        // Di chuyển tiếp cận mục tiêu: Chỉ tiến tới khi chưa áp sát (tự né tường và bẫy qua chaseStep)
         double stopDist = mapScaleMode ? 34.0 : 55.0;
         if (dist > stopDist) {
             Point2D targetPos = target.getCenter();
             double dx = targetPos.getX() - getCenter().getX();
+            chaseStep();
             faceMovement(dx);
-            moveTowards(targetPos);
         } else {
             faceTarget(target);
         }
@@ -470,7 +470,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             Rectangle2D r = new Rectangle2D.Double(
                     sx - imp.getFootWidth() / 2.0, sy - imp.getFootHeight() / 2.0,
                     imp.getFootWidth(), imp.getFootHeight());
-            if (level.RoomData.current().blocks(r)) {
+            if (level.RoomData.current().isHazardOrBlocked(r)) {
                 imp.placeFeetAt(getFeetCenter().getX(), sy);
             }
         }
