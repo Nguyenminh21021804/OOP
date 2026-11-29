@@ -4,6 +4,10 @@ import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.entities.IMobileEntity;
 import entities.MonsterType;
+import player.Player;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * IceZombieEnemy — Zombie băng bắn đạn băng (ice bullet) làm chậm đối thủ.
@@ -17,6 +21,20 @@ public class IceZombieEnemy extends RangedEnemy {
     // === Hiệu ứng làm chậm ===
     private double slowDuration = 2000;  // thời gian làm chậm (ms)
     private double slowFactor = 0.5;     // hệ số giảm tốc (còn 50% tốc độ)
+
+    private static final class SlowState {
+        final float baseVelocity;
+        long slowUntil;
+        int token;
+
+        SlowState(float baseVelocity, long slowUntil, int token) {
+            this.baseVelocity = baseVelocity;
+            this.slowUntil = slowUntil;
+            this.token = token;
+        }
+    }
+
+    private static final Map<IMobileEntity, SlowState> SLOW_STATES = new WeakHashMap<>();
 
     /**
      * Khởi tạo Ice Zombie.
@@ -51,25 +69,53 @@ public class IceZombieEnemy extends RangedEnemy {
 
     /**
      * Áp dụng hiệu ứng làm chậm lên mục tiêu khi đạn băng bắn trúng.
+     * Nếu trúng nhiều lần liên tiếp: gia hạn thời gian chậm và khôi phục đúng tốc độ gốc ban đầu.
      */
     private void applySlowEffect(ICombatEntity target) {
-        if (!(target instanceof IMobileEntity)) {
+        if (target == null || target.isDead()) {
             return;
         }
 
-        IMobileEntity mobileTarget = (IMobileEntity) target;
+        if (target instanceof Player p) {
+            p.applySlow(slowFactor, (long) slowDuration);
+            return;
+        }
 
-        // Lưu tốc độ gốc
-        float originalSpeed = mobileTarget.getVelocity().getModifiedValue();
+        if (!(target instanceof IMobileEntity mobileTarget)) {
+            return;
+        }
 
-        // Giảm tốc độ còn 50%
-        float slowedSpeed = (float) (originalSpeed * slowFactor);
+        long now = Game.time().sinceGameStart();
+        long expiresAt = now + (long) slowDuration;
+        final SlowState state;
+        final int expectedToken;
+        synchronized (SLOW_STATES) {
+            SlowState existing = SLOW_STATES.get(mobileTarget);
+            if (existing != null && now < existing.slowUntil) {
+                existing.slowUntil = Math.max(existing.slowUntil, expiresAt);
+                existing.token++;
+                state = existing;
+            } else {
+                float trueBase = mobileTarget.getVelocity().getModifiedValue();
+                state = new SlowState(trueBase, expiresAt, 1);
+                SLOW_STATES.put(mobileTarget, state);
+            }
+            expectedToken = state.token;
+        }
+
+        float slowedSpeed = (float) (state.baseVelocity * slowFactor);
         mobileTarget.setVelocity(slowedSpeed);
 
-        // Khôi phục lại tốc độ ban đầu sau slowDuration (2000ms)
+        // Chỉ khôi phục tốc độ gốc nếu đây là lần slow cuối cùng còn hiệu lực
         Game.loop().perform((int) slowDuration, () -> {
-            if (!target.isDead()) {
-                mobileTarget.setVelocity(originalSpeed);
+            synchronized (SLOW_STATES) {
+                SlowState current = SLOW_STATES.get(mobileTarget);
+                if (current == state && current.token == expectedToken) {
+                    SLOW_STATES.remove(mobileTarget);
+                    if (!target.isDead()) {
+                        mobileTarget.setVelocity(current.baseVelocity);
+                    }
+                }
             }
         });
     }

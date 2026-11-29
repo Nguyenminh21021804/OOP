@@ -43,6 +43,12 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     private BossActionState bossState = BossActionState.CHASE;
     private int currentPhase = 1;
 
+    private boolean mapScaleMode = false;
+    private double mapMoveSpeedP1 = 36.0;
+    private double mapMoveSpeedP2 = 50.0;
+    private double aiSkillScale = 1.0;
+    private int aiSkillDamage = -1;
+
     private boolean playerControlled = false;
     private boolean isPlayerMoving = false;
     private boolean isFacingLeft = false;
@@ -71,8 +77,25 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.setTeam(2);
         this.setName("");
         this.setSize(32, 36);
+        this.setFootprint(22, 12);
         this.setScaling(false);
         initAnimations();
+    }
+
+    /** Điều chỉnh máu, tốc độ và cỡ chiêu của Zombie Boss cho phòng 352x208 và Player 6 HP. */
+    public void configureForMapArena() {
+        this.mapScaleMode = true;
+        this.playerControlled = false;
+        this.setTeam(TEAM_ENEMY);
+        this.scaleForMap(140, 2);
+        this.mapMoveSpeedP1 = 36.0;
+        this.mapMoveSpeedP2 = 50.0;
+        this.moveSpeed = (float) mapMoveSpeedP1;
+        this.setVelocity(this.moveSpeed);
+        this.detectionRange = 10000.0;
+        this.attackRange = 10000.0;
+        this.aiSkillScale = 0.48;
+        this.aiSkillDamage = 2;
     }
 
     @Override
@@ -203,7 +226,8 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
             return isPlayerMoving;
         }
         if (bossState == BossActionState.CHASE) {
-            return target != null && getCenter().distance(target.getCenter()) > 60;
+            double stopDist = mapScaleMode ? 36.0 : 60.0;
+            return target != null && getCenter().distance(target.getCenter()) > stopDist;
         }
         return false;
     }
@@ -225,13 +249,26 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     }
 
     @Override
+    protected boolean alwaysSeesTarget() {
+        return !playerControlled;
+    }
+
+    @Override
+    protected void onTrapBounce(long now) {
+        if (bossState == BossActionState.CASTING) {
+            this.bossState = BossActionState.CHASE;
+            recordAttack();
+        }
+    }
+
+    @Override
     protected boolean canBeSeparated() {
         return false;
     }
 
     @Override
     protected void updateAI() {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (playerControlled) {
             updatePlayerControl(now);
             return;
@@ -272,31 +309,40 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         double dirY = len > 0.001 ? dy / len : 0.0;
 
         // AI dùng 4 kỹ năng dựa trên khoảng cách
+        double boulderMinDist = mapScaleMode ? 95.0 : 160.0;
+        double rockfallMaxDist = mapScaleMode ? 65.0 : 110.0;
+        double whirlpoolMinDist = mapScaleMode ? 45.0 : 80.0;
+        double whirlpoolMaxDist = mapScaleMode ? 140.0 : 220.0;
+        double earthSpikeMaxDist = mapScaleMode ? 105.0 : 170.0;
+        double stopDist = mapScaleMode ? 36.0 : 65.0;
+
         if (canAttack()) {
-            // 1. Khoảng cách xa (> 160px): Ném đá (Boulder Toss)
-            if (dist > 160 && now - lastBoulderTime >= (currentPhase == 1 ? 2400 : 1600)) {
+            boolean clearShot = hasAttackLine();
+            // 1. Khoảng cách xa: Ném đá (Boulder Toss) khi đường bắn thoáng
+            if (clearShot && dist > boulderMinDist && now - lastBoulderTime >= (currentPhase == 1 ? 2400 : 1600)) {
                 castBoulderToss(dirX, dirY, now);
                 return;
             }
 
-            // 2. Khoảng cách gần/trung (<= 110px): Mưa Đá (Rockfall) quanh Boss hoặc Vòng Xoáy Nước (Whirlpool)
-            if (dist <= 110 && now - lastRockfallTime >= (currentPhase == 1 ? 4200 : 2800)) {
+            // 2. Khoảng cách gần/trung: Mưa Đá (Rockfall) quanh Boss hoặc Vòng Xoáy Nước (Whirlpool)
+            if (dist <= rockfallMaxDist && now - lastRockfallTime >= (currentPhase == 1 ? 4200 : 2800)) {
                 castRockfall(now);
                 return;
             }
-            if (dist >= 80 && dist <= 220 && now - lastWhirlpoolTime >= (currentPhase == 1 ? 4500 : 3200)) {
+            if (clearShot && dist >= whirlpoolMinDist && dist <= whirlpoolMaxDist
+                    && now - lastWhirlpoolTime >= (currentPhase == 1 ? 4500 : 3200)) {
                 castWhirlpool(targetPos, now);
                 return;
             }
 
-            // 3. Khoảng cách gần (< 170px): Đập Hàng Gai Đất (Earth Spike Row)
-            if (dist <= 170 && now - lastEarthSpikeTime >= (currentPhase == 1 ? 2200 : 1400)) {
+            // 3. Khoảng cách gần: Đập Hàng Gai Đất (Earth Spike Row)
+            if (clearShot && dist <= earthSpikeMaxDist && now - lastEarthSpikeTime >= (currentPhase == 1 ? 2200 : 1400)) {
                 castEarthSpike(dirX, dirY, now);
                 return;
             }
         }
 
-        if (dist > 65) {
+        if (dist > stopDist) {
             faceMovement(dx);
             moveTowards(targetPos);
         } else {
@@ -351,7 +397,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     @Override
     public void playerPrimaryAttack() {
         if (bossState == BossActionState.PHASE_TRANSITION) return;
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - lastBoulderTime < 400) return;
 
         Point2D dir = getAimDirection();
@@ -364,9 +410,16 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.lastBoulderTime = now;
         recordAttack();
 
+        double spawnOffset = mapScaleMode ? 22.0 : 48.0;
+        double rayAngle = Math.atan2(dirY, dirX);
+        double clear = WallRayHelper.raycastDistance(getCenter().getX(), getCenter().getY(), rayAngle, spawnOffset, 2.0);
+        if (clear < 8.0) {
+            return;
+        }
+        double actualOffset = Math.min(spawnOffset, Math.max(8.0, clear - 2.0));
         Point2D spawnPos = new Point2D.Double(
-            getCenter().getX() + dirX * 48,
-            getCenter().getY() + dirY * 48
+            getCenter().getX() + dirX * actualOffset,
+            getCenter().getY() + dirY * actualOffset
         );
 
         new SkillEffectEntity(
@@ -375,7 +428,9 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
             dirX,
             dirY,
             getTeam(),
-            currentPhase == 2
+            currentPhase == 2,
+            aiSkillScale,
+            aiSkillDamage
         );
 
         // Ở Pha 2: Ném thêm một tảng đá phụ chệch góc nhẹ
@@ -387,7 +442,9 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
                 Math.cos(angle),
                 Math.sin(angle),
                 getTeam(),
-                true
+                true,
+                aiSkillScale,
+                aiSkillDamage
             );
         }
     }
@@ -398,7 +455,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     @Override
     public void playerFireSpit() {
         if (bossState == BossActionState.PHASE_TRANSITION) return;
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - lastEarthSpikeTime < 450) return;
 
         Point2D dir = getAimDirection();
@@ -412,20 +469,22 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         recordAttack();
 
         Point2D center = getCenter();
-        // Đặt tâm hàng gai cách boss ~105px để mép đầu hàng gai xuất phát ngay trước mặt boss và vươn về phía con trỏ
+        double spawnOffset = mapScaleMode ? 48.0 : 105.0;
         Point2D spawnPos = new Point2D.Double(
-            center.getX() + dirX * 105,
-            center.getY() + dirY * 105
+            center.getX() + dirX * spawnOffset,
+            center.getY() + dirY * spawnOffset
         );
 
-        // Bắn đúng 1 hàng gai đất duy nhất theo hướng từ Boss đến con trỏ chuột
+        // Bắn đúng 1 hàng gai đất duy nhất theo hướng từ Boss đến mục tiêu
         new SkillEffectEntity(
             SkillEffectEntity.SkillType.EARTH_SPIKE,
             spawnPos,
             dirX,
             dirY,
             getTeam(),
-            currentPhase == 2
+            currentPhase == 2,
+            aiSkillScale,
+            aiSkillDamage
         );
     }
 
@@ -435,7 +494,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     @Override
     public void playerFireRing() {
         if (bossState == BossActionState.PHASE_TRANSITION) return;
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - lastWhirlpoolTime < 850) return;
 
         Point2D targetPos = Input.mouse().getMapLocation();
@@ -452,13 +511,29 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.lastWhirlpoolTime = now;
         recordAttack();
 
+        Point2D center = getCenter();
+        double dx = pos.getX() - center.getX();
+        double dy = pos.getY() - center.getY();
+        double dist = Math.hypot(dx, dy);
+        Point2D spawnPos = pos;
+        if (dist > 2.0) {
+            double clear = WallRayHelper.raycastDistance(center.getX(), center.getY(), Math.atan2(dy, dx), dist, 3.0);
+            if (clear < dist) {
+                double safeDist = Math.max(0.0, clear - 4.0);
+                spawnPos = new Point2D.Double(center.getX() + (dx / dist) * safeDist,
+                        center.getY() + (dy / dist) * safeDist);
+            }
+        }
+
         new SkillEffectEntity(
             SkillEffectEntity.SkillType.WHIRLPOOL,
-            pos,
+            spawnPos,
             0,
             0,
             getTeam(),
-            currentPhase == 2
+            currentPhase == 2,
+            aiSkillScale,
+            aiSkillDamage
         );
     }
 
@@ -468,7 +543,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     @Override
     public void playerCharge() {
         if (bossState == BossActionState.PHASE_TRANSITION) return;
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - lastRockfallTime < 1200) return;
 
         castRockfall(now);
@@ -486,7 +561,9 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
             0,
             0,
             getTeam(),
-            currentPhase == 2
+            currentPhase == 2,
+            aiSkillScale,
+            aiSkillDamage
         );
     }
 
@@ -508,25 +585,39 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.currentPhase = 2;
         this.bossState = BossActionState.PHASE_TRANSITION;
         this.phaseTransitionEndTime = now + 1500;
-        this.moveSpeed = 95f;
+        this.moveSpeed = mapScaleMode ? (float) mapMoveSpeedP2 : 95f;
 
         if (Game.world().environment() != null) {
-            int allyTeam = getTeam();
-            IceZombieEnemy minion1 = new IceZombieEnemy();
-            minion1.setLocation(getX() - 48, getY());
-            minion1.setTeam(allyTeam);
-            Game.world().environment().add(minion1);
-
-            IceZombieEnemy minion2 = new IceZombieEnemy();
-            minion2.setLocation(getX() + 64, getY());
-            minion2.setTeam(allyTeam);
-            Game.world().environment().add(minion2);
+            spawnPhase2Minion(mapScaleMode ? -30 : -48);
+            spawnPhase2Minion(mapScaleMode ? 30 : 64);
         }
+    }
+
+    private void spawnPhase2Minion(double offsetX) {
+        entities.ranged.IceZombieEnemy minion = new entities.ranged.IceZombieEnemy();
+        if (mapScaleMode) {
+            minion.scaleForMap(18, 1);
+            double sx = getCenter().getX() + offsetX;
+            double sy = getFeetCenter().getY();
+            minion.placeFeetAt(sx, sy);
+            if (level.RoomData.current() != null) {
+                java.awt.geom.Rectangle2D r = new java.awt.geom.Rectangle2D.Double(
+                        sx - minion.getFootWidth() / 2.0, sy - minion.getFootHeight() / 2.0,
+                        minion.getFootWidth(), minion.getFootHeight());
+                if (level.RoomData.current().blocks(r)) {
+                    minion.placeFeetAt(getFeetCenter().getX(), sy);
+                }
+            }
+        } else {
+            minion.setLocation(getX() + offsetX, getY());
+        }
+        minion.setTeam(getTeam());
+        Game.world().environment().add(minion);
     }
 
     @Override
     public void toggleEnrage() {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (currentPhase == 1) {
             triggerPhase2(now);
             getHitPoints().setValue(getHitPoints().getMax());
@@ -543,9 +634,16 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     }
 
     @Override
+    public void hit(int damage) {
+        if (bossState == BossActionState.PHASE_TRANSITION) {
+            return;
+        }
+        super.hit(damage);
+    }
+
+    @Override
     protected void onDamaged(int amount, long now) {
         if (bossState == BossActionState.PHASE_TRANSITION) {
-            getHitPoints().setValue(getHitPoints().getValue() + amount);
             return;
         }
         super.onDamaged(amount, now);

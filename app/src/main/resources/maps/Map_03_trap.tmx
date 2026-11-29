@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="61">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="68">
  <tileset firstgid="1" source="room_items.tsx"/>
  <tileset firstgid="101" source="room_frame.tsx"/>
  <tileset firstgid="149" source="item.tsx"/>
@@ -97,62 +97,6 @@
     <property name="kind" value="mp"/>
    </properties>
   </object>
-  <object id="22" name="spawn_enemy" x="147.5" y="86.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="23" name="spawn_enemy" x="124" y="145.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="24" name="spawn_enemy" x="303" y="87">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="25" name="spawn_enemy" x="223" y="83">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="26" name="spawn_enemy" x="197" y="178.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="27" name="spawn_enemy" x="70.5" y="40.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="28" name="spawn_enemy" x="66.5" y="182">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="29" name="spawn_enemy" x="294.5" y="182.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
   <object id="30" name="collision" x="14.75" y="0.75" width="324.5" height="14"/>
   <object id="31" name="collision" x="14.75" y="199.25" width="324.5" height="9.5"/>
   <object id="32" name="collision" x="8.5" y="14.25" width="7.5" height="64.5"/>
@@ -215,5 +159,47 @@
   <object id="58" template="spike_cycle.tx" type="spike_trap" x="144" y="64"/>
   <object id="59" template="spike_cycle.tx" type="spike_trap" x="144" y="48"/>
   <object id="60" template="spike_cycle.tx" type="spike_trap" x="256" y="48"/>
+  <object id="61" name="spawn_enemy" x="70.5" y="40.5">
+   <properties>
+    <property name="monster" value="TINY_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="62" name="spawn_enemy" x="66.5" y="182">
+   <properties>
+    <property name="monster" value="ORC_WARRIOR"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="63" name="spawn_enemy" x="147.5" y="86.5">
+   <properties>
+    <property name="monster" value="ORC_WARRIOR"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="64" name="spawn_enemy" x="124" y="145.5">
+   <properties>
+    <property name="monster" value="MASKED_ORC"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="65" name="spawn_enemy" x="224" y="96">
+   <properties>
+    <property name="monster" value="WOGOL"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="66" name="spawn_enemy" x="303" y="87">
+   <properties>
+    <property name="monster" value="DOC"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="67" name="spawn_enemy" x="294.5" y="182.5">
+   <properties>
+    <property name="monster" value="SKELET"/>
+   </properties>
+   <point/>
+  </object>
  </objectgroup>
 </map>

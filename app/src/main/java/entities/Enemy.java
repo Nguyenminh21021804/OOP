@@ -44,7 +44,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
     // Thời điểm tấn công gần nhất
     protected long lastAttackTime;
 
-    private static final long RETARGET_INTERVAL_MS = 400;
+    private static final long RETARGET_INTERVAL_MS = 150;
 
     protected ICombatEntity target;
 
@@ -55,7 +55,6 @@ public abstract class Enemy extends Creature implements IUpdateable {
     private long lastTickTime = 0;
     protected double tickSeconds = 0;     // thời gian thật từ tick trước (giây), đã giới hạn
 
-
     private double footWidth = 10;
     private double footHeight = 8;
 
@@ -64,6 +63,9 @@ public abstract class Enemy extends Creature implements IUpdateable {
 
     private long knockbackMs = 100;              // thời gian bị đẩy lùi (nằm trong thời gian choáng)
     protected double knockbackDistance = 14;      // quãng bị đẩy lùi (pixel)
+    private static final long TRAP_BOUNCE_COOLDOWN_MS = 280;
+    private static final double TRAP_BOUNCE_DISTANCE = 24;
+    private long lastTrapBounceTime = 0;
 
     private long knockbackBeginTime = 0;         // lúc bắt đầu đợt đẩy hiện tại
     private double knockbackActiveDistance = 0;  // quãng của đợt đẩy hiện tại (0 = không đẩy)
@@ -105,24 +107,31 @@ public abstract class Enemy extends Creature implements IUpdateable {
     //  Tìm mục tiêu
     // =====================================================================
 
-    /** Tìm lại mục tiêu định kỳ nếu chưa có hoặc mục tiêu cũ không còn hợp lệ. */
+    /** Tìm lại mục tiêu định kỳ; Boss luôn nhìn thấy toàn màn, quái thường mất tầm nhìn sẽ đứng yên. */
     private void refreshTarget(long now) {
         if (!canRetarget()) {
             return;
         }
-        if (hasValidTarget() && now - lastRetargetTime < RETARGET_INTERVAL_MS) {
+        if (alwaysSeesTarget()) {
+            if (!hasValidTarget() || now - lastRetargetTime >= RETARGET_INTERVAL_MS) {
+                lastRetargetTime = now;
+                this.target = findNearest(Double.MAX_VALUE, false);
+            }
+            return;
+        }
+        if (hasValidTarget() && canPerceive(target) && now - lastRetargetTime < RETARGET_INTERVAL_MS) {
             return;
         }
         lastRetargetTime = now;
-        ICombatEntity seen = findNearestTarget();   // chỉ trả về thực thể nhận biết được
+        ICombatEntity seen = findNearestTarget();
         if (seen != null) {
             this.target = seen;
-        } else if (!hasValidTarget()) {
-            this.target = null;   // mục tiêu cũ đã chết hoặc biến mất; còn sống thì giữ lại
+        } else if (!hasValidTarget() || !retainsOutOfSightTarget()) {
+            this.target = null;
         }
     }
 
-    private ICombatEntity findNearestTarget() {
+    protected ICombatEntity findNearestTarget() {
         return findNearest(detectionRange, true);
     }
 
@@ -181,11 +190,20 @@ public abstract class Enemy extends Creature implements IUpdateable {
     }
 
     /**
-     * Lớp con có máy trạng thái riêng cho lúc chờ (như quái cận chiến) thì ghi đè trả về false.
-     * Mặc định true: khi chưa có mục tiêu, Enemy.update() tự cho quái đi tuần quanh nhà.
+     * Quái mặc định đứng yên khi không nhìn thấy mục tiêu (không tự đi tuần tra).
      */
     protected boolean usesBaseIdlePatrol() {
-        return true;
+        return false;
+    }
+
+    /** Boss ghi đè trả về true để luôn nhìn thấy người chơi trên toàn màn. */
+    protected boolean alwaysSeesTarget() {
+        return false;
+    }
+
+    /** Cho phép lớp con (như RangedEnemy) giữ mục tiêu tạm thời trong pha mất dấu trước khi SEARCH. */
+    protected boolean retainsOutOfSightTarget() {
+        return false;
     }
 
     // =====================================================================
@@ -221,6 +239,8 @@ public abstract class Enemy extends Creature implements IUpdateable {
     protected void moveBy(double dx, double dy) {
         double nx = getX() + dx;
         double ny = getY() + dy;
+        double prevX = getX();
+        double prevY = getY();
         if (canOccupy(nx, ny)) {
             setLocation(nx, ny);
         } else if (canOccupy(nx, getY())) {      // trượt dọc theo tường
@@ -228,6 +248,13 @@ public abstract class Enemy extends Creature implements IUpdateable {
         } else if (canOccupy(getX(), ny)) {
             setLocation(getX(), ny);
         }
+        if (Math.hypot(getX() - prevX, getY() - prevY) > 1e-4) {
+            onMovedByStep();
+        }
+    }
+
+    /** Hook thông báo thực thể thực sự có dịch chuyển vị trí trong tick hiện tại. */
+    protected void onMovedByStep() {
     }
 
     private void stepTowardFeet(Point2D feetDestination, double pixelsPerSecond) {
@@ -262,7 +289,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
     private long lastDustTime = 0;
 
     private void emitDust(double dirX, double dirY) {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - lastDustTime < 140) {
             return;
         }
@@ -349,15 +376,14 @@ public abstract class Enemy extends Creature implements IUpdateable {
         return new Point2D.Double(c.getX(), c.getY() + (getHeight() - footHeight) / 2.0);
     }
 
-    /** Không có tường chắn giữa quái và mục tiêu (kiểm tra bằng tia mảnh 2x2). */
+    /** Không có tường/cửa chắn giữa tâm quái và tâm mục tiêu. */
     protected boolean hasAttackLine() {
-        RoomData room = RoomData.current();
-        if (room == null || !hasValidTarget()) {
+        if (!hasValidTarget()) {
             return true;
         }
-        Point2D me = feetCenter();
-        Point2D goal = targetFeet();
-        return room.isPathClear(me.getX(), me.getY(), goal.getX(), goal.getY(), 2, 2);
+        Point2D me = getCenter();
+        Point2D goal = target.getCenter();
+        return WallRayHelper.hasLineOfSight(me.getX(), me.getY(), goal.getX(), goal.getY());
     }
 
     /** [GĐ2] Hộp chân của quái nếu thực thể đặt tại góc trên trái (x, y). */
@@ -381,30 +407,28 @@ public abstract class Enemy extends Creature implements IUpdateable {
     }
 
     /**
-     * Có nhận biết được thực thể e không: nhìn thấy (trong tầm phát hiện và không bị tường chắn)
-     * hoặc nghe thấy (rất gần, xuyên tường).
+     * Có nhìn thấy thực thể e không: nằm trong detectionRange và không bị tường/cửa chắn.
+     * Boss (alwaysSeesTarget == true) luôn nhìn thấy mục tiêu trên toàn màn.
      */
     protected boolean canPerceive(ICombatEntity e) {
         return canPerceive(e, 1.0);
     }
 
-    /** rangeScale > 1 để nới tầm nhận biết cho quái đang bám theo (chống chập chờn ở ranh giới). */
+    /** rangeScale > 1 để nới tầm nhìn cho quái đang bám theo (chống chập chờn ở ranh giới). */
     protected boolean canPerceive(ICombatEntity e, double rangeScale) {
-        Point2D c = e.getCenter();
-        double d = getCenter().distance(c);
-        if (d <= hearingRange * rangeScale) {
+        if (e == null || e.isDead()) {
+            return false;
+        }
+        if (alwaysSeesTarget()) {
             return true;
         }
+        Point2D me = getCenter();
+        Point2D c = e.getCenter();
+        double d = me.distance(c);
         if (d > detectionRange * rangeScale) {
             return false;
         }
-        RoomData room = RoomData.current();
-        if (room == null) {
-            return true;
-        }
-        Point2D me = feetCenter();
-        double feetY = c.getY() + (getHeight() - footHeight) / 2.0;   // giả định cùng cỡ thực thể như targetFeet()
-        return room.isPathClear(me.getX(), me.getY(), c.getX(), feetY, 2, 2);
+        return WallRayHelper.hasLineOfSight(me.getX(), me.getY(), c.getX(), c.getY());
     }
 
     // =====================================================================
@@ -535,15 +559,59 @@ public abstract class Enemy extends Creature implements IUpdateable {
         double eased = 1.0 - (1.0 - t) * (1.0 - t);
         double delta = knockbackActiveDistance * eased - knockbackAppliedDist;
         if (delta > 0) {
-            double nx = getX() + knockbackDirX * delta;
-            double ny = getY() + knockbackDirY * delta;
-            if (canOccupy(nx, ny)) {
-                setLocation(nx, ny);
-                knockbackAppliedDist += delta;
-            }
+            moveBy(knockbackDirX * delta, knockbackDirY * delta);
+            knockbackAppliedDist += delta;
         }
         if (t >= 1.0) {
             knockbackActiveDistance = 0;   // xong đợt đẩy
+        }
+    }
+
+    /** Quái và Boss khi bước vào bẫy hoặc hố sẽ bị bật ra ngoài mà không mất máu. */
+    public void bounceOutOfTrap(double trapCenterX, double trapCenterY) {
+        if (isDead()) {
+            return;
+        }
+        long now = Game.time().sinceGameStart();
+        if (now - lastTrapBounceTime < TRAP_BOUNCE_COOLDOWN_MS) {
+            return;
+        }
+        lastTrapBounceTime = now;
+        idleSpot = null;
+
+        Point2D foot = feetCenter();
+        double dx = foot.getX() - trapCenterX;
+        double dy = foot.getY() - trapCenterY;
+        double len = Math.hypot(dx, dy);
+        if (len < 1e-3) {
+            dx = facingLeft ? 1.0 : -1.0;
+            dy = 0.0;
+            len = 1.0;
+        }
+        knockbackDirX = dx / len;
+        knockbackDirY = dy / len;
+        knockbackBeginTime = now;
+        knockbackActiveDistance = TRAP_BOUNCE_DISTANCE;
+        knockbackAppliedDist = 0;
+
+        onTrapBounce(now);
+    }
+
+    /** Hook cho lớp con (ví dụ Boss ngắt đòn lao khi vướng bẫy). */
+    protected void onTrapBounce(long now) {
+    }
+
+    private void checkTrapPits() {
+        RoomData room = RoomData.current();
+        if (room == null) {
+            return;
+        }
+        Rectangle2D foot = getFootBox();
+        for (Rectangle2D pit : room.getPits()) {
+            if (pit.intersects(foot)) {
+                bounceOutOfTrap(pit.getCenterX(), pit.getCenterY());
+                break;
+            }
         }
     }
 
@@ -568,6 +636,10 @@ public abstract class Enemy extends Creature implements IUpdateable {
         } else {
             finishDeath();   // không có sheet "death": tan ngay như trước
         }
+    }
+
+    protected String getSpriteName() {
+        return spriteName;
     }
 
     private void finishDeath() {
@@ -630,7 +702,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
         this.attackRange = attackRange;
         this.detectionRange = detectionRange;
         this.attackCooldownMs = cooldownMs;
-        this.lastAttackTime = 0;
+        this.lastAttackTime = -cooldownMs;
 
         // Cấu hình Creature trong LITIengine
         this.setScaling(true);
@@ -659,7 +731,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
 
         EnemyFx.ensureRegistered();
 
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
 
         if (home == null) {
             home = feetCenter();   // chưa được đặt bằng placeFeetAt thì lấy chỗ đang đứng
@@ -672,6 +744,8 @@ public abstract class Enemy extends Creature implements IUpdateable {
         applyKnockback(now);   // đẩy lùi chạy độc lập với trạng thái
 
         updateAI();            // logic riêng của từng loại quái
+
+        checkTrapPits();       // bước vào hố/bẫy trên map -> bật ra không mất máu
 
         if (usesBaseIdlePatrol() && !hasValidTarget()) {
             idleBehavior(now);   // chưa có mục tiêu: đi tuần quanh nhà
@@ -703,7 +777,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
         if (isDead()) {
             return false;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         return (now - lastAttackTime) >= attackCooldownMs;
     }
 
@@ -711,7 +785,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
      * Đánh dấu vừa thực hiện tấn công để bắt đầu tính hồi chiêu.
      */
     protected void recordAttack() {
-        this.lastAttackTime = Game.time().now();
+        this.lastAttackTime = Game.time().sinceGameStart();
     }
 
     /**
@@ -823,6 +897,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
     }
 
     public Point2D getFeetCenter() { return feetCenter(); }
+    public Rectangle2D getFootBox() { return footprintAt(getX(), getY()); }
     public double getFootWidth() { return footWidth; }
     public double getFootHeight() { return footHeight; }
 
@@ -868,6 +943,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
         if (type != null) {   // [GĐ5]
             SpriteFlashVfx.burst(this, type.getSpritePrefix(), type.getFaction().getEffectColor());
         }
+        ManaOrbEntity.tryDropFrom(this);
     }
 
     protected void onDeathStart() {

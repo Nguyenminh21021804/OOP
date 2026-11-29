@@ -9,6 +9,7 @@ import de.gurkenlabs.litiengine.graphics.ImageRenderer;
 import de.gurkenlabs.litiengine.graphics.RenderType;
 import de.gurkenlabs.litiengine.graphics.Spritesheet;
 import de.gurkenlabs.litiengine.resources.Resources;
+import entities.WallRayHelper;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -23,32 +24,41 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
     private final int damage;
     private final int targetTeam;
     private final double speed;
-    private final double dirX;
-    private final double dirY;
+    private double dirX;
+    private double dirY;
     private final double maxDistance;
     private double traveledDistance = 0;
     private final Consumer<ICombatEntity> onHitEffect;
+    private final ICombatEntity homingTarget;
+    private final Object spawnEnvironment;
     private boolean active = true;
 
     // Quản lý sprite và góc xoay hướng bay
     private final String spriteName;
     private Spritesheet spritesheet;
-    private final double rotationAngle;
+    private double rotationAngle;
 
     /**
-     * Khởi tạo và bắn một viên đạn vào thế giới game.
-     *
-     * @param spritePrefix Tên sprite trong game.litidata (ví dụ: "ice bullet", "Fire bullet", "weapon_knife", "weapon_arrow")
-     * @param startPos     Vị trí bắn
-     * @param targetPos    Vị trí mục tiêu
-     * @param speed        Tốc độ bay (px/s)
-     * @param damage       Sát thương khi bắn trúng
-     * @param targetTeam   Đội của mục tiêu nhận sát thương (thường là 1 - Người chơi)
-     * @param onHitEffect  Hiệu ứng phụ khi trúng (ví dụ: làm chậm, thiêu đốt, ...), có thể truyền null
+     * Khởi tạo và bắn một viên đạn bay thẳng vào thế giới game.
      */
     public Projectile(String spritePrefix, Point2D startPos, Point2D targetPos,
                       double speed, int damage, int targetTeam,
                       Consumer<ICombatEntity> onHitEffect) {
+        this(spritePrefix, startPos, targetPos, null, speed, damage, targetTeam, onHitEffect);
+    }
+
+    /** Khởi tạo đạn có thể bám theo mục tiêu (homingTarget != null). */
+    public Projectile(String spritePrefix, Point2D startPos, ICombatEntity homingTarget,
+                      double speed, int damage, int targetTeam,
+                      Consumer<ICombatEntity> onHitEffect) {
+        this(spritePrefix, startPos, homingTarget != null ? homingTarget.getCenter() : startPos,
+                homingTarget, speed, damage, targetTeam, onHitEffect);
+    }
+
+    private Projectile(String spritePrefix, Point2D startPos, Point2D targetPos,
+                       ICombatEntity homingTarget,
+                       double speed, int damage, int targetTeam,
+                       Consumer<ICombatEntity> onHitEffect) {
         super(spritePrefix);
 
         this.spriteName = spritePrefix;
@@ -56,6 +66,8 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
         this.damage = damage;
         this.targetTeam = targetTeam;
         this.onHitEffect = onHitEffect;
+        this.homingTarget = homingTarget;
+        this.spawnEnvironment = Game.world().environment();
         this.maxDistance = 600.0; // Khoảng cách bay tối đa trước khi tự biến mất
 
         // Đặt kích thước đạn và căn tâm đạn trùng đúng startPos
@@ -126,17 +138,45 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
             return;
         }
 
-        if (Game.world().environment() == null) {
+        if (Game.world().environment() == null || Game.world().environment() != spawnEnvironment) {
             destroy();
             return;
         }
 
+        if (homingTarget != null) {
+            if (homingTarget.isDead()) {
+                destroy();
+                return;
+            }
+            Point2D hc = homingTarget.getCenter();
+            Point2D mc = getCenter();
+            double hdx = hc.getX() - mc.getX();
+            double hdy = hc.getY() - mc.getY();
+            double hlen = Math.hypot(hdx, hdy);
+            if (hlen > 1e-4) {
+                dirX = hdx / hlen;
+                dirY = hdy / hlen;
+                rotationAngle = Math.toDegrees(Math.atan2(dirY, dirX));
+            }
+        }
+
         // Tính toán quãng đường di chuyển dựa trên delta time (giây)
-        double dt = Game.loop().getDeltaTime() / 1000.0;
+        double dt = Math.min(0.05, Math.max(0.0, Game.loop().getDeltaTime() / 1000.0));
         double step = speed * dt;
 
+        Point2D prevCenter = getCenter();
         double nextX = getX() + dirX * step;
         double nextY = getY() + dirY * step;
+        double nextCenterX = nextX + getWidth() / 2.0;
+        double nextCenterY = nextY + getHeight() / 2.0;
+
+        // Đạn bị tường, cột đá và cửa đóng chặn lại
+        if (WallRayHelper.isPointBlocked(nextCenterX, nextCenterY, 1.5)
+                || (step > 2.0 && !WallRayHelper.hasLineOfSight(prevCenter.getX(), prevCenter.getY(), nextCenterX, nextCenterY))) {
+            destroy();
+            return;
+        }
+
         this.setLocation(nextX, nextY);
         traveledDistance += step;
 
@@ -187,7 +227,7 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
         if (spritesheet != null) {
             int total = spritesheet.getTotalNumberOfSprites();
             // Animate multi-frame projectile sprites at 90ms per frame.
-            int frame = total > 1 ? (int) ((Game.time().now() / 90) % total) : 0;
+            int frame = total > 1 ? (int) ((Game.time().sinceGameStart() / 90) % total) : 0;
             img = spritesheet.getSprite(frame);
         }
 
@@ -225,6 +265,13 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
 
         if (img != null) {
             ImageRenderer.renderRotated(g, img, rx, ry, rotationAngle);
+        } else if (lower.contains("dark")) {
+            g.setColor(new Color(145, 55, 220, 110));
+            g.fillOval((int) center.getX() - 8, (int) center.getY() - 8, 16, 16);
+            g.setColor(new Color(195, 95, 255));
+            g.fillOval((int) center.getX() - 5, (int) center.getY() - 5, 10, 10);
+            g.setColor(Color.WHITE);
+            g.fillOval((int) center.getX() - 2, (int) center.getY() - 2, 4, 4);
         } else {
             // Keep projectiles visible even if the image resource failed to load.
             g.setColor(lower.contains("ice") ? new Color(100, 220, 255) : new Color(255, 190, 40));

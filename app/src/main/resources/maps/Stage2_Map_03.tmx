@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="84">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="142">
  <properties>
   <property name="Stage" type="int" value="1"/>
  </properties>
@@ -139,42 +139,6 @@
   <object id="52" name="spawn_player" x="29.0609" y="106.072">
    <point/>
   </object>
-  <object id="53" name="spawn_enemy" x="64.9026" y="67.3244">
-   <point/>
-  </object>
-  <object id="54" name="spawn_enemy" x="55.2157" y="139.008">
-   <point/>
-  </object>
-  <object id="55" name="spawn_enemy" x="134.164" y="152.57">
-   <point/>
-  </object>
-  <object id="56" name="spawn_enemy" x="142.883" y="60.0592">
-   <point/>
-  </object>
-  <object id="57" name="spawn_enemy" x="198.098" y="71.1992">
-   <point/>
-  </object>
-  <object id="58" name="spawn_enemy" x="201.973" y="154.023">
-   <point/>
-  </object>
-  <object id="59" name="spawn_enemy" x="219.41" y="176.303">
-   <point/>
-  </object>
-  <object id="60" name="spawn_enemy" x="234.909" y="152.57">
-   <point/>
-  </object>
-  <object id="61" name="spawn_enemy" x="314.342" y="117.212">
-   <point/>
-  </object>
-  <object id="62" name="spawn_enemy" x="317.248" y="153.538">
-   <point/>
-  </object>
-  <object id="63" name="spawn_enemy" x="290.609" y="98.3227">
-   <point/>
-  </object>
-  <object id="64" name="spawn_enemy" x="48.4348" y="171.944">
-   <point/>
-  </object>
   <object id="66" name="spike_permanents" gid="24" x="79" y="80" width="16" height="16"/>
   <object id="67" name="spike_permanents" gid="24" x="92.3333" y="65" width="16" height="16"/>
   <object id="68" name="spike_permanents" gid="24" x="95.6667" y="78.3333" width="16" height="16"/>
@@ -193,5 +157,61 @@
   <object id="81" name="spike_permanents" gid="24" x="256.333" y="177.667" width="16" height="16"/>
   <object id="82" name="spike_permanents" gid="24" x="239.125" y="159.625" width="16" height="16"/>
   <object id="83" name="m2_3_chest_01" gid="321" x="288" y="80" width="16" height="16"/>
+  <object id="133" name="spawn_enemy" x="64.9" y="67.3">
+   <properties>
+    <property name="monster" value="TINY_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="134" name="spawn_enemy" x="55.2" y="139">
+   <properties>
+    <property name="monster" value="CHORT"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="135" name="spawn_enemy" x="134.2" y="152.6">
+   <properties>
+    <property name="monster" value="ORC_WARRIOR"/>
+    <property name="variant" value="elite"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="136" name="spawn_enemy" x="142.9" y="60.1">
+   <properties>
+    <property name="monster" value="WOGOL"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="137" name="spawn_enemy" x="208" y="68">
+   <properties>
+    <property name="monster" value="CHORT"/>
+    <property name="variant" value="elite"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="138" name="spawn_enemy" x="202" y="154">
+   <properties>
+    <property name="monster" value="DOC"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="139" name="spawn_enemy" x="234.9" y="152.6">
+   <properties>
+    <property name="monster" value="LIZARD"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="140" name="spawn_enemy" x="290.6" y="98.3">
+   <properties>
+    <property name="monster" value="IMP"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="141" name="spawn_enemy" x="317.2" y="153.5">
+   <properties>
+    <property name="monster" value="ORC_SHAMAN"/>
+   </properties>
+   <point/>
+  </object>
  </objectgroup>
 </map>

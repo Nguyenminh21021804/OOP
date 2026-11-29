@@ -14,7 +14,11 @@ import de.gurkenlabs.litiengine.resources.Resources;
 import entities.DemonBossEnemy;
 import entities.Enemy;
 import entities.EnemyFactory;
+import entities.ManaOrbEntity;
 import entities.MonsterType;
+import entities.PlayableBoss;
+import entities.SkillEffectEntity;
+import entities.ZombieBossEnemy;
 import entities.ranged.Projectile;
 import entities.ranged.RangedEnemy;
 import level.RoomData;
@@ -81,7 +85,7 @@ public class PlayScreen extends GameScreen {
 
     private List<String> mapFiles;
     private Player player;
-    private DemonBossEnemy activeBoss;
+    private final List<Enemy> activeBosses = new ArrayList<>();
     private int currentMapIndex = 0;
     private double mapWidth = 352.0;
     private double mapHeight = 208.0;
@@ -183,6 +187,7 @@ public class PlayScreen extends GameScreen {
             if (files == null) continue;
             Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
             for (File f : files) {
+                if (f.length() <= 0) continue;
                 String fn = f.getName();
                 if (!mapFiles.contains(fn) && !extraMaps.contains(fn)) {
                     extraMaps.add(fn);
@@ -286,11 +291,13 @@ public class PlayScreen extends GameScreen {
     }
 
     private void unloadActiveEnvironment() {
-        activeBoss = null;
+        activeBosses.clear();
         Environment activeEnv = Game.world().environment();
         if (activeEnv != null) {
             for (IEntity entity : new ArrayList<>(activeEnv.getEntities())) {
-                if ((entity instanceof Enemy || entity instanceof Projectile) && entity instanceof IUpdateable up) {
+                if ((entity instanceof Enemy || entity instanceof Projectile
+                        || entity instanceof SkillEffectEntity || entity instanceof ManaOrbEntity)
+                        && entity instanceof IUpdateable up) {
                     Game.loop().detach(up);
                 }
             }
@@ -376,6 +383,9 @@ public class PlayScreen extends GameScreen {
 
             env.add(player);
             int enemyCount = spawnMapEnemies(mapPath, env);
+            if (RoomData.current() != null) {
+                RoomData.current().setPits(hazards.pits);
+            }
             Game.world().loadEnvironment(env);
 
             if (Game.world().camera() != null) {
@@ -400,29 +410,25 @@ public class PlayScreen extends GameScreen {
             RoomData room = RoomData.load("/" + mapPath);
             RoomData.setCurrent(room);
 
-            boolean isMap01 = "maps/Map_01.tmx".equalsIgnoreCase(mapPath);
-            boolean isMap05Boss = "maps/Map_05_boss.tmx".equalsIgnoreCase(mapPath);
-            if (!isMap01 && !isMap05Boss) {
-                return 0;
-            }
-
             GamePlayScreen.loadAllMonsterSprites();
             RangedEnemy.DISTANCE_SCALE = 0.35;
             RangedEnemy.SPEED_SCALE = 0.5;
 
-            if (isMap05Boss) {
-                DemonBossEnemy boss = new DemonBossEnemy();
-                boss.configureForMapArena();
-                Point2D bs = room.getBossSpawn();
-                double bx = (bs != null) ? bs.getX() : 216.333;
-                double by = (bs != null) ? bs.getY() : 105.0;
-                boss.placeFeetAt(bx, by);
+            int spawned = 0;
+
+            for (RoomData.Spawn bs : room.getBossSpawns()) {
+                Enemy boss = createBossByMonsterName(bs.monster, mapPath);
+                if (boss instanceof DemonBossEnemy db) {
+                    db.configureForMapArena();
+                } else if (boss instanceof ZombieBossEnemy zb) {
+                    zb.configureForMapArena();
+                }
+                boss.placeFeetAt(bs.x, bs.y);
                 env.add(boss);
-                activeBoss = boss;
-                return 1;
+                activeBosses.add(boss);
+                spawned++;
             }
 
-            int spawned = 0;
             int unnamedIdx = 0;
             for (RoomData.Spawn s : room.getEnemySpawns()) {
                 boolean hasExplicit = s.monster != null && !s.monster.trim().isEmpty();
@@ -432,15 +438,31 @@ public class PlayScreen extends GameScreen {
                 boolean elite = "elite".equalsIgnoreCase(s.variant);
 
                 try {
-                    Enemy enemy = EnemyFactory.create(type, elite);
-                    int scaledHp = (type.getRole() == MonsterType.Role.RANGED)
-                            ? Math.max(12, (int) Math.round(enemy.getMaxHealth() * 0.28))
-                            : enemy.getMaxHealth();
-                    int scaledDmg = Math.max(1, (int) Math.round(enemy.getDamage() / 5.0));
-                    enemy.scaleForMap(scaledHp, scaledDmg);
-                    enemy.placeFeetAt(s.x, s.y);
-                    env.add(enemy);
-                    spawned++;
+                    if (type == MonsterType.BIG_DEMON) {
+                        DemonBossEnemy boss = new DemonBossEnemy();
+                        boss.configureForMapArena();
+                        boss.placeFeetAt(s.x, s.y);
+                        env.add(boss);
+                        activeBosses.add(boss);
+                        spawned++;
+                    } else if (type == MonsterType.BIG_ZOMBIE) {
+                        ZombieBossEnemy boss = new ZombieBossEnemy();
+                        boss.configureForMapArena();
+                        boss.placeFeetAt(s.x, s.y);
+                        env.add(boss);
+                        activeBosses.add(boss);
+                        spawned++;
+                    } else {
+                        Enemy enemy = EnemyFactory.create(type, elite);
+                        int scaledHp = (type.getRole() == MonsterType.Role.RANGED)
+                                ? Math.max(12, (int) Math.round(enemy.getMaxHealth() * 0.28))
+                                : enemy.getMaxHealth();
+                        int scaledDmg = Math.max(1, (int) Math.round(enemy.getDamage() / 5.0));
+                        enemy.scaleForMap(scaledHp, scaledDmg);
+                        enemy.placeFeetAt(s.x, s.y);
+                        env.add(enemy);
+                        spawned++;
+                    }
                 } catch (UnsupportedOperationException ex) {
                     System.err.println("[PlayScreen] Bo qua quai " + type + ": " + ex.getMessage());
                 }
@@ -450,6 +472,22 @@ public class PlayScreen extends GameScreen {
             System.err.println("[PlayScreen] Loi spawn quai cho " + mapPath + ": " + ex.getMessage());
             return 0;
         }
+    }
+
+    private Enemy createBossByMonsterName(String monsterName, String mapPath) {
+        if (monsterName != null && !monsterName.trim().isEmpty()) {
+            String key = monsterName.trim().toUpperCase(Locale.ROOT);
+            if ("BIG_ZOMBIE".equals(key)) {
+                return new ZombieBossEnemy();
+            }
+            if ("BIG_DEMON".equals(key)) {
+                return new DemonBossEnemy();
+            }
+        }
+        if (mapPath != null && mapPath.toLowerCase(Locale.ROOT).contains("stage2")) {
+            return new ZombieBossEnemy();
+        }
+        return new DemonBossEnemy();
     }
 
     private void nudgeOutOfHazards(List<Rectangle2D> wallRects, List<Rectangle2D> pitRects) {
@@ -584,33 +622,9 @@ public class PlayScreen extends GameScreen {
     private void drawHud(Graphics2D g, Viewport v) {
         double k = v.k;
         int padX = (int) Math.round(14 * k);
-        int padY = (int) Math.round(v.offsetY + 14 * k);
-        int boxW = (int) Math.round(205 * k);
-        int boxH = (int) Math.round(86 * k);
-
-        g.setColor(new Color(24, 20, 28, 220));
-        g.fillRect(padX, padY, boxW, boxH);
-        g.setColor(new Color(140, 125, 100));
-        g.drawRect(padX, padY, boxW, boxH);
-
-        int barX = padX + (int) Math.round(12 * k);
-        int barW = boxW - (int) Math.round(24 * k);
-        int barH = (int) Math.round(16 * k);
+        int hudBottomY = RoyalHudRenderer.render(g, v, player, uiFont);
 
         g.setFont(new Font("Monospaced", Font.BOLD, (int) Math.max(11, 12 * k)));
-
-        int hpY = padY + (int) Math.round(10 * k);
-        drawStatBar(g, barX, hpY, barW, barH, player.getHp(), player.getMaxHp(),
-                new Color(210, 45, 45), "HP: " + player.getHp() + "/" + player.getMaxHp());
-
-        int armorY = hpY + (int) Math.round(24 * k);
-        drawStatBar(g, barX, armorY, barW, barH, player.getArmor(), player.getMaxArmor(),
-                new Color(155, 175, 195), "ARMOR: " + player.getArmor() + "/" + player.getMaxArmor());
-
-        int manaY = armorY + (int) Math.round(24 * k);
-        drawStatBar(g, barX, manaY, barW, barH, player.getMana(), player.getMaxMana(),
-                new Color(45, 125, 230), "MANA: " + player.getMana() + "/" + player.getMaxMana());
-
         long dashCd = player.getDashCooldownRemainingMs();
         String dashText = (dashCd == 0) ? "OK" : (dashCd + "ms");
         String weaponText = "None";
@@ -636,27 +650,16 @@ public class PlayScreen extends GameScreen {
         String notice = player.getActiveNotice();
         if (!notice.isEmpty()) {
             g.setColor(new Color(255, 225, 120));
-            g.drawString(notice, padX, padY + boxH + (int) Math.round(18 * k));
+            g.drawString(notice, padX, hudBottomY + (int) Math.round(18 * k));
         }
 
-        if (activeBoss != null && !activeBoss.isDead()) {
-            activeBoss.renderHealthBar(g, (int) Math.round(v.w), bottomY + (int) Math.round(10 * k));
+        int bossStackOffset = 0;
+        for (Enemy boss : activeBosses) {
+            if (boss instanceof PlayableBoss pb && !boss.isDead()) {
+                pb.renderHealthBar(g, (int) Math.round(v.w), bottomY + (int) Math.round(10 * k) - bossStackOffset);
+                bossStackOffset += 54;
+            }
         }
-    }
-
-    private void drawStatBar(Graphics2D g, int x, int y, int w, int h, int val, int max, Color color, String label) {
-        g.setColor(new Color(45, 40, 50));
-        g.fillRect(x, y, w, h);
-
-        int fillW = (max > 0) ? (int) Math.round((double) val / max * w) : 0;
-        g.setColor(color);
-        g.fillRect(x, y, fillW, h);
-
-        g.setColor(new Color(15, 10, 15));
-        g.drawRect(x, y, w, h);
-
-        g.setColor(Color.WHITE);
-        g.drawString(label, x + 6, y + h - 4);
     }
 
     private void drawLoseOverlay(Graphics2D g, Viewport v) {

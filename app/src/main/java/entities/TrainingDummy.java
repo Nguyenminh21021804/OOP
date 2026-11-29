@@ -51,7 +51,7 @@ public class TrainingDummy extends Creature implements IUpdateable, IRenderable 
     @Override
     public void hit(int damage) {
         super.hit(damage);
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (now - this.lastHitTime < 200) {
             this.lastDamageTaken += damage;
         } else {
@@ -73,7 +73,7 @@ public class TrainingDummy extends Creature implements IUpdateable, IRenderable 
     public void render(Graphics2D g) {
         if (isDead()) return;
 
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         long elapsed = now - lastHitTime;
 
         // Hiển thị chữ sát thương đỏ/cam bay lên khi trúng đạn trong 600ms

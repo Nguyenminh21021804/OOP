@@ -61,7 +61,7 @@ public final class SpriteFlashVfx {
         this.owner = owner;
         this.prefix = prefix;
         this.durationMs = Math.max(1, durationMs);
-        this.startTime = Game.time().now();
+        this.startTime = Game.time().sinceGameStart();
     }
 
     /** Nháy trắng quái trong durationMs. Gọi lại khi đang nháy sẽ làm mới thời gian. */
@@ -111,7 +111,7 @@ public final class SpriteFlashVfx {
     }
 
     private void drawBurst(Graphics2D g) {
-        long elapsed = Game.time().now() - startTime;
+        long elapsed = Game.time().sinceGameStart() - startTime;
         if (finished || elapsed >= durationMs) {
             finished = true;
             return;
@@ -183,7 +183,7 @@ public final class SpriteFlashVfx {
             drawBurst(g);
             return;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (finished || now - startTime >= durationMs || owner.isDead()) {
             finished = true;
             return;
@@ -256,7 +256,17 @@ public final class SpriteFlashVfx {
             if (in != null) {
                 img = ImageIO.read(in);
             } else {
-                System.err.println("[SpriteFlashVfx] Khong tim thay " + name);
+                // Dự phòng khi quái đánh xa / boss không có file *-flash.png: lấy frame 0 từ spritesheet idle
+                String key = name;
+                int slash = key.lastIndexOf('/');
+                if (slash >= 0) key = key.substring(slash + 1);
+                if (key.endsWith("-flash.png")) {
+                    String prefixOnly = key.substring(0, key.length() - "-flash.png".length());
+                    var ss = de.gurkenlabs.litiengine.resources.Resources.spritesheets().get(prefixOnly + "-idle");
+                    if (ss != null && ss.getTotalNumberOfSprites() > 0) {
+                        img = whiten(ss.getSprite(0));
+                    }
+                }
             }
         } catch (IOException e) {
             System.err.println("[SpriteFlashVfx] Loi doc " + name + ": " + e.getMessage());
@@ -277,7 +287,7 @@ public final class SpriteFlashVfx {
     }
 
     private void drawGlow(Graphics2D g) {
-        long elapsed = Game.time().now() - startTime;
+        long elapsed = Game.time().sinceGameStart() - startTime;
         if (finished || elapsed >= durationMs || owner.isDead() || !glowActive.getAsBoolean()) {
             finished = true;
             return;

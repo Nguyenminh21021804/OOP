@@ -6,12 +6,15 @@ import de.gurkenlabs.litiengine.entities.Creature;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
+import entities.ranged.Projectile;
 
 import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Shape;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.InputStream;
@@ -52,8 +55,11 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     private final int totalFrames;
     private final boolean loop;
 
+    private final double scale;
+    private final int damageOverride;
     private final int drawW;
     private final int drawH;
+    private final double clippedLength;
 
     private double dirX;
     private double dirY;
@@ -69,35 +75,42 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
     public SkillEffectEntity(SkillType type, Point2D centerPos, double dirX, double dirY,
                              int casterTeam, boolean phase2) {
+        this(type, centerPos, dirX, dirY, casterTeam, phase2, 1.0, -1);
+    }
+
+    public SkillEffectEntity(SkillType type, Point2D centerPos, double dirX, double dirY,
+                             int casterTeam, boolean phase2, double scale, int damageOverride) {
         super();
         ensureFramesLoaded();
 
         this.type = type;
         this.casterTeam = casterTeam;
         this.phase2 = phase2;
+        this.scale = Math.max(0.25, scale);
+        this.damageOverride = damageOverride;
         this.dirX = dirX;
         this.dirY = dirY;
         this.facingLeft = (dirX < -0.05);
-        this.startTime = Game.time().now();
+        this.startTime = Game.time().sinceGameStart();
         this.rotationAngle = Math.atan2(dirY, dirX);
 
         switch (type) {
             case BOULDER_TOSS:
-                // Cục đá to đúng 4 ô vuông (2x2 = 64x64px), bay thẳng về phía trước, không vỡ
-                this.drawW = 64;
-                this.drawH = 64;
+                // Cục đá to đúng 4 ô vuông (2x2 = 64x64px) khi scale=1.0, thu nhỏ theo scale ở map thường
+                this.drawW = (int) Math.max(16, Math.round(64 * this.scale));
+                this.drawH = (int) Math.max(16, Math.round(64 * this.scale));
                 this.setSize(drawW, drawH);
                 this.frameDurationMs = 50;
                 this.totalFrames = 1;
                 this.loop = true;
-                this.speed = phase2 ? 380.0 : 320.0;
+                this.speed = (phase2 ? 380.0 : 320.0) * (this.scale < 0.8 ? 0.45 : 1.0);
                 this.maxLifeTimeMs = 1600;
                 break;
 
             case EARTH_SPIKE:
                 // 1 hàng gai đất duy nhất, trồi lên tại chỗ cực nhanh theo hướng con trỏ chuột
-                this.drawW = 175;
-                this.drawH = 85;
+                this.drawW = (int) Math.max(48, Math.round(175 * this.scale));
+                this.drawH = (int) Math.max(24, Math.round(85 * this.scale));
                 this.setSize(drawW, drawH);
                 this.frameDurationMs = 20;
                 this.totalFrames = 22;
@@ -107,9 +120,9 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
                 break;
 
             case ROCKFALL:
-                // Mưa đá rơi tại 1 điểm (128x134 -> 112x117), hiện vòng cảnh báo 350ms trước khi rơi
-                this.drawW = 112;
-                this.drawH = 117;
+                // Mưa đá rơi tại 1 điểm, hiện vòng cảnh báo trước khi rơi
+                this.drawW = (int) Math.max(32, Math.round(112 * this.scale));
+                this.drawH = (int) Math.max(32, Math.round(117 * this.scale));
                 this.setSize(drawW, drawH);
                 this.frameDurationMs = 10;
                 this.totalFrames = 31;
@@ -119,9 +132,9 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
                 break;
 
             case ROCKFALL_ZONE:
-                // Vùng tròn 6x6 ô (192x192px, bán kính 96px) lấy tâm là Boss
-                this.drawW = 192;
-                this.drawH = 192;
+                // Vùng tròn 6x6 ô khi scale=1.0 lấy tâm là Boss
+                this.drawW = (int) Math.max(64, Math.round(192 * this.scale));
+                this.drawH = (int) Math.max(64, Math.round(192 * this.scale));
                 this.setSize(drawW, drawH);
                 this.frameDurationMs = 50;
                 this.totalFrames = 1;
@@ -132,9 +145,9 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
             case WHIRLPOOL:
             default:
-                // Vòng xoáy nước to hơn gần gấp đôi (134x89), xoay tít cực nhanh (34ms/frame), biến mất sau ~2 giây
-                this.drawW = 134;
-                this.drawH = 89;
+                // Vòng xoáy nước xoay tít, hút mục tiêu
+                this.drawW = (int) Math.max(48, Math.round(134 * this.scale));
+                this.drawH = (int) Math.max(32, Math.round(89 * this.scale));
                 this.setSize(drawW, drawH);
                 this.frameDurationMs = 34;
                 this.totalFrames = 20;
@@ -146,6 +159,14 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
         // Đặt tâm của effect trùng đúng centerPos
         this.setLocation(centerPos.getX() - drawW / 2.0, centerPos.getY() - drawH / 2.0);
+
+        if (type == SkillType.EARTH_SPIKE) {
+            double startX = centerPos.getX() - dirX * (drawW / 2.0);
+            double startY = centerPos.getY() - dirY * (drawW / 2.0);
+            this.clippedLength = WallRayHelper.raycastDistance(startX, startY, this.rotationAngle, drawW, 2.0);
+        } else {
+            this.clippedLength = drawW;
+        }
 
         if (Game.world().environment() != null) {
             Game.world().environment().add(this, RenderType.OVERLAY);
@@ -238,7 +259,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     public void update() {
         if (!active) return;
 
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         long elapsed = now - startTime;
 
         if (elapsed >= maxLifeTimeMs) {
@@ -268,12 +289,23 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     }
 
     private void updateBoulder(long now, long elapsed, double dt) {
-        // Cục đá bay thẳng liên tục theo hướng bắn
-        setLocation(getX() + dirX * speed * dt, getY() + dirY * speed * dt);
+        // Cục đá bay thẳng liên tục theo hướng bắn và bị tường/cửa đóng chặn lại
+        Point2D prevCenter = getCenter();
+        double nextX = getX() + dirX * speed * dt;
+        double nextY = getY() + dirY * speed * dt;
+        double nextCx = nextX + drawW / 2.0;
+        double nextCy = nextY + drawH / 2.0;
 
-        // Hitbox 64x64 khớp 100% với kích thước cục đá đang vẽ
+        if (WallRayHelper.isPointBlocked(nextCx, nextCy, 3.0)
+                || !WallRayHelper.hasLineOfSight(prevCenter.getX(), prevCenter.getY(), nextCx, nextCy)) {
+            destroy();
+            return;
+        }
+        setLocation(nextX, nextY);
+
+        // Hitbox khớp kích thước cục đá đang vẽ
         int targetTeam = (casterTeam == 1) ? 2 : 1;
-        int dmg = phase2 ? 95 : 70;
+        int dmg = (damageOverride > 0) ? damageOverride : (phase2 ? 95 : 70);
 
         if (Game.world().environment() != null) {
             for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
@@ -290,18 +322,25 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
     private void updateEarthSpike(long now, long elapsed, double dt) {
         int currentFrame = (int) (elapsed / frameDurationMs);
-        // Gai đất nhô lên gây sát thương từ frame 2 đến 16
-        if (currentFrame >= 2 && currentFrame <= 16) {
+        // Gai đất nhô lên gây sát thương từ frame 2 đến 16 (dừng ở tường)
+        if (currentFrame >= 2 && currentFrame <= 16 && clippedLength > 4.0) {
             int targetTeam = (casterTeam == 1) ? 2 : 1;
             Point2D center = getCenter();
-            double hitRadius = phase2 ? 95.0 : 80.0;
-            int dmg = phase2 ? 85 : 65;
+            double startX = center.getX() - dirX * (drawW / 2.0);
+            double startY = center.getY() - dirY * (drawW / 2.0);
+            double hitRadius = (phase2 ? 95.0 : 80.0) * scale;
+            int dmg = (damageOverride > 0) ? damageOverride : (phase2 ? 85 : 65);
 
             if (Game.world().environment() != null) {
                 for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
                     if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
                             && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
-                        if (!alreadyHitSet.contains(e) && center.distance(e.getCenter()) <= hitRadius) {
+                        Point2D ec = e.getCenter();
+                        double along = (ec.getX() - startX) * dirX + (ec.getY() - startY) * dirY;
+                        if (!alreadyHitSet.contains(e)
+                                && center.distance(ec) <= hitRadius
+                                && along >= -8.0 && along <= clippedLength + 6.0
+                                && WallRayHelper.hasLineOfSight(startX, startY, ec.getX(), ec.getY())) {
                             e.hit(dmg);
                             alreadyHitSet.add(e);
                         }
@@ -314,30 +353,38 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     private void updateWhirlpool(long now, double dt) {
         int targetTeam = (casterTeam == 1) ? 2 : 1;
         Point2D center = getCenter();
-        // Tầm hút khớp đúng vùng hình ảnh vòng xoáy nước (134x89 -> bán trục rx=67, ry=45)
+        // Tầm hút khớp đúng vùng hình ảnh vòng xoáy nước
         double rx = drawW / 2.0;
         double ry = drawH / 2.0;
-        int tickDmg = phase2 ? 18 : 14;
-        double pullSpeed = phase2 ? 260.0 : 210.0;
+        int tickDmg = (damageOverride > 0) ? Math.max(1, damageOverride / 2) : (phase2 ? 18 : 14);
+        long tickInterval = (scale < 0.8) ? 450L : 220L;
+        double pullSpeed = (phase2 ? 260.0 : 210.0) * scale;
 
         if (Game.world().environment() != null) {
             for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
                 if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
                         && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
-                    double dx = center.getX() - e.getCenter().getX();
-                    double dy = center.getY() - e.getCenter().getY();
+                    Point2D ec = e.getCenter();
+                    double dx = center.getX() - ec.getX();
+                    double dy = center.getY() - ec.getY();
                     double normDist = Math.hypot(dx / rx, dy / ry);
 
-                    // Chỉ hút và gây sát thương khi mục tiêu thực sự đứng trong vòng xoáy
-                    if (normDist <= 1.0) {
+                    // Chỉ hút và gây sát thương khi không bị tường chắn
+                    if (normDist <= 1.0 && WallRayHelper.hasLineOfSight(center.getX(), center.getY(), ec.getX(), ec.getY())) {
                         double len = Math.hypot(dx, dy);
                         if (len > 6.0) {
                             double step = pullSpeed * dt;
-                            e.setLocation(e.getX() + (dx / len) * step, e.getY() + (dy / len) * step);
+                            double nx = e.getX() + (dx / len) * step;
+                            double ny = e.getY() + (dy / len) * step;
+                            double nextCx = ec.getX() + (dx / len) * step;
+                            double nextCy = ec.getY() + (dy / len) * step;
+                            if (!WallRayHelper.isPointBlocked(nextCx, nextCy, 4.0)) {
+                                e.setLocation(nx, ny);
+                            }
                         }
 
                         long lastHit = lastDamageTick.getOrDefault(e, 0L);
-                        if (now - lastHit >= 220) {
+                        if (now - lastHit >= tickInterval) {
                             e.hit(tickDmg);
                             lastDamageTick.put(e, now);
                         }
@@ -350,18 +397,20 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     private void updateRockfallZone(long now) {
         long interval = phase2 ? 150 : 220;
         if (lastZoneSpawnTime == 0 || now - lastZoneSpawnTime >= interval) {
-            int spawnCount = 1;
             lastZoneSpawnTime = now;
             Point2D zoneCenter = getCenter();
-            for (int i = 0; i < spawnCount; i++) {
+            for (int attempt = 0; attempt < 5; attempt++) {
                 double angle = Math.random() * 2.0 * Math.PI;
-                double r = Math.sqrt(Math.random()) * 78.0; // Nằm gọn trong vùng tròn 6x6 (bán kính 96px)
-                // Đặt tâm sprite sao cho điểm đá rơi (72% chiều cao) nằm đúng tọa độ random trong vòng tròn
-                Point2D impactPos = new Point2D.Double(
-                    zoneCenter.getX() + Math.cos(angle) * r,
-                    zoneCenter.getY() + Math.sin(angle) * r - 24.0
-                );
-                new SkillEffectEntity(SkillType.ROCKFALL, impactPos, 0, 0, casterTeam, phase2);
+                double r = Math.sqrt(Math.random()) * 78.0 * scale;
+                double groundX = zoneCenter.getX() + Math.cos(angle) * r;
+                double groundY = zoneCenter.getY() + Math.sin(angle) * r;
+                if (WallRayHelper.isPointBlocked(groundX, groundY, 4.0)
+                        || !WallRayHelper.hasLineOfSight(zoneCenter.getX(), zoneCenter.getY(), groundX, groundY)) {
+                    continue;
+                }
+                Point2D impactPos = new Point2D.Double(groundX, groundY - 24.0 * scale);
+                new SkillEffectEntity(SkillType.ROCKFALL, impactPos, 0, 0, casterTeam, phase2, scale, damageOverride);
+                break;
             }
         }
     }
@@ -375,14 +424,17 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
         if (rockFrame >= 8 && rockFrame <= 18) {
             int targetTeam = (casterTeam == 1) ? 2 : 1;
             Point2D impactCenter = new Point2D.Double(getX() + drawW / 2.0, getY() + drawH * 0.88);
-            double hitRadius = 16.0; // Đúng bằng vòng cảnh báo (bán kính 16px = 1 ô vuông)
-            int dmg = phase2 ? 60 : 45;
+            double hitRadius = 16.0 * scale;
+            int dmg = (damageOverride > 0) ? Math.max(1, damageOverride / 2) : (phase2 ? 60 : 45);
 
             if (Game.world().environment() != null) {
                 for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
                     if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
                             && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
-                        if (!alreadyHitSet.contains(e) && impactCenter.distance(e.getCenter()) <= hitRadius) {
+                        if (!alreadyHitSet.contains(e)
+                                && impactCenter.distance(e.getCenter()) <= hitRadius
+                                && WallRayHelper.hasLineOfSight(impactCenter.getX(), impactCenter.getY(),
+                                        e.getCenter().getX(), e.getCenter().getY())) {
                             e.hit(dmg);
                             alreadyHitSet.add(e);
                         }
@@ -396,7 +448,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
     public void render(Graphics2D g) {
         if (!active) return;
 
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         long elapsed = now - startTime;
 
         Point2D worldPos = getLocation();
@@ -410,7 +462,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
         // --- ROCKFALL: xử lý riêng hoàn toàn ---
         if (type == SkillType.ROCKFALL) {
-            int r = 16;
+            int r = (int) Math.max(8, Math.round(16 * scale));
             int ix = (int) Math.round(viewPos.getX() + drawW / 2.0);
             int iy = (int) Math.round(viewPos.getY() + drawH * 0.88);
 
@@ -447,18 +499,21 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
         BufferedImage frame = getFrame(frameIndex);
         if (frame == null) { g2.dispose(); return; }
         if (type == SkillType.ROCKFALL_ZONE) {
+            Point2D wc = getCenter();
+            Shape wallClip = WallRayHelper.createWallClipFan(wc.getX(), wc.getY(), drawW / 2.0, 0, Math.PI * 2.0);
+            if (wallClip != null) g2.clip(wallClip);
             // Chỉ vẽ viền mỏng để không che khuất hitbox của từng viên đá
             g2.setColor(new Color(220, 165, 95, 80));
             g2.setStroke(new BasicStroke(1.5f));
             g2.drawOval(vx, vy, drawW, drawH);
         } else if (type == SkillType.BOULDER_TOSS) {
-            // Vẽ cục đá tròn 64x64 xoay tròn bay thẳng
+            // Vẽ cục đá tròn xoay tròn bay thẳng
             double spin = elapsed * (facingLeft ? -0.008 : 0.008);
             g2.translate(vx + drawW / 2.0, vy + drawH / 2.0);
             g2.rotate(spin);
             g2.drawImage(boulderRockSprite, -drawW / 2, -drawH / 2, drawW, drawH, null);
         } else if (type == SkillType.EARTH_SPIKE) {
-            // Xoay hàng gai chính xác theo hướng từ Boss đến con trỏ chuột
+            // Xoay hàng gai chính xác theo hướng và cắt phần bị tường chắn
             double angle = rotationAngle;
             g2.translate(vx + drawW / 2.0, vy + drawH / 2.0);
             g2.rotate(angle);
@@ -466,14 +521,25 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
                 // Khi ngắm sang nửa màn hình bên trái: lật Y để gai luôn hướng lên tự nhiên
                 g2.scale(1, -1);
             }
+            if (clippedLength < drawW) {
+                g2.clip(new Rectangle2D.Double(-drawW / 2.0, -drawH / 2.0, Math.max(0, clippedLength), drawH));
+            }
             g2.drawImage(frame, -drawW / 2, -drawH / 2, drawW, drawH, null);
-        } else if (facingLeft) {
-            // Lật ngang chuẩn xác bằng scale(-1, 1)
-            g2.translate(vx + drawW, vy);
-            g2.scale(-1, 1);
-            g2.drawImage(frame, 0, 0, drawW, drawH, null);
         } else {
-            g2.drawImage(frame, vx, vy, drawW, drawH, null);
+            if (type == SkillType.WHIRLPOOL) {
+                Point2D wc = getCenter();
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        wc.getX(), wc.getY(), Math.max(drawW, drawH) / 2.0, 0, Math.PI * 2.0);
+                if (wallClip != null) g2.clip(wallClip);
+            }
+            if (facingLeft) {
+                // Lật ngang chuẩn xác bằng scale(-1, 1)
+                g2.translate(vx + drawW, vy);
+                g2.scale(-1, 1);
+                g2.drawImage(frame, 0, 0, drawW, drawH, null);
+            } else {
+                g2.drawImage(frame, vx, vy, drawW, drawH, null);
+            }
         }
         g2.dispose();
     }
@@ -503,6 +569,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
         Game.loop().detach(this);
         if (Game.world().environment() != null) {
             Game.world().environment().remove(this);
+            Game.world().environment().removeRenderable(this);
         }
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="85">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="141">
  <properties>
   <property name="Stage" type="int" value="1"/>
  </properties>
@@ -134,36 +134,6 @@
   <object id="42" name="spawn_player" x="29.0609" y="105.588">
    <point/>
   </object>
-  <object id="43" name="spawn_enemy" x="120.603" y="106.557">
-   <point/>
-  </object>
-  <object id="44" name="spawn_enemy" x="150.148" y="117.212">
-   <point/>
-  </object>
-  <object id="45" name="spawn_enemy" x="162.741" y="98.3227">
-   <point/>
-  </object>
-  <object id="46" name="spawn_enemy" x="171.944" y="39.7165">
-   <point/>
-  </object>
-  <object id="47" name="spawn_enemy" x="186.958" y="108.494">
-   <point/>
-  </object>
-  <object id="48" name="spawn_enemy" x="195.677" y="167.584">
-   <point/>
-  </object>
-  <object id="49" name="spawn_enemy" x="269.298" y="124.962">
-   <point/>
-  </object>
-  <object id="50" name="spawn_enemy" x="312.405" y="100.26">
-   <point/>
-  </object>
-  <object id="51" name="spawn_enemy" x="220.863" y="98.3227">
-   <point/>
-  </object>
-  <object id="52" name="spawn_enemy" x="167.584" y="138.039">
-   <point/>
-  </object>
   <object id="57" name="m2_4_pit_01" x="48.4496" y="31.4826" width="79.1345" height="48.6189"/>
   <object id="58" name="m2_4_pit_06" x="239.703" y="30.5139" width="80.9522" height="48.4678"/>
   <object id="60" name="collision" x="222.8" y="75.074" width="17.4365" height="6.29653"/>
@@ -187,5 +157,55 @@
   <object id="82" name="m2_4_chest_01" gid="317" x="128.333" y="177.333" width="16" height="16"/>
   <object id="83" name="m2_4_potion_mp_01" gid="349" x="144.667" y="190.333" width="16" height="16"/>
   <object id="84" name="m2_4_potion_hp_01" gid="352" x="192.333" y="190" width="16" height="16"/>
+  <object id="133" name="spawn_enemy" x="120.6" y="106.6">
+   <properties>
+    <property name="monster" value="TINY_ZOMBIE"/>
+    <property name="variant" value="elite"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="134" name="spawn_enemy" x="150.1" y="117.2">
+   <properties>
+    <property name="monster" value="CHORT"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="135" name="spawn_enemy" x="171.9" y="39.7">
+   <properties>
+    <property name="monster" value="WOGOL"/>
+    <property name="variant" value="elite"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="136" name="spawn_enemy" x="195.7" y="167.6">
+   <properties>
+    <property name="monster" value="ICE_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="137" name="spawn_enemy" x="220.9" y="98.3">
+   <properties>
+    <property name="monster" value="LIZARD"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="138" name="spawn_enemy" x="272" y="108">
+   <properties>
+    <property name="monster" value="IMP"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="139" name="spawn_enemy" x="312.4" y="100.3">
+   <properties>
+    <property name="monster" value="NECROMANCER"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="140" name="spawn_enemy" x="167.6" y="138">
+   <properties>
+    <property name="monster" value="DOC"/>
+   </properties>
+   <point/>
+  </object>
  </objectgroup>
 </map>

@@ -18,6 +18,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Shape;
 import java.awt.event.KeyEvent;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Point2D;
@@ -177,8 +178,8 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         this.mapMoveSpeedP2 = 58.0;
         this.moveSpeed = (float) mapMoveSpeedP1;
         this.setVelocity(this.moveSpeed);
-        this.detectionRange = 360.0;
-        this.attackRange = 220.0;
+        this.detectionRange = 10000.0;
+        this.attackRange = 10000.0;
         this.aiBiteRadius = 46.0;
         this.aiBiteDamage = 2;
         this.aiFireSpeed = 95.0;
@@ -314,6 +315,19 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
     }
 
     @Override
+    protected boolean alwaysSeesTarget() {
+        return !playerControlled;
+    }
+
+    @Override
+    protected void onTrapBounce(long now) {
+        if (bossState == BossActionState.CHARGE || bossState == BossActionState.TELEGRAPH) {
+            this.bossState = BossActionState.CHASE;
+            recordAttack();
+        }
+    }
+
+    @Override
     protected boolean canBeSeparated() {
         return false; // Boss Ma Vương uy nghi, không bị quái nhỏ xô đẩy gây rung giật
     }
@@ -326,7 +340,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
     @Override
     protected void updateAI() {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
 
         // Nếu người chơi đang trực tiếp điều khiển Boss:
         if (playerControlled) {
@@ -408,9 +422,9 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 return;
             }
 
-            // Chiêu 3: Phun lửa chùm (Fire Spit) ở cự ly trung bình
-            double spitTriggerDist = mapScaleMode ? 240.0 : 380.0;
-            if (dist <= spitTriggerDist && now - lastSpitTime >= 2400) {
+            // Chiêu 3: Phun lửa chùm (Fire Spit) ở cự ly trung bình/xa khi có đường ngắm
+            double spitTriggerDist = mapScaleMode ? 360.0 : 420.0;
+            if (dist <= spitTriggerDist && now - lastSpitTime >= 2400 && hasAttackLine()) {
                 startTelegraph(BossActionState.FIRE_SPIT, 400); // Lấy đà tụ lửa 400ms
                 return;
             }
@@ -470,7 +484,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
     private void startTelegraph(BossActionState attack, long durationMs) {
         this.bossState = BossActionState.TELEGRAPH;
         this.nextAttackAfterTelegraph = attack;
-        this.stateStartTime = Game.time().now();
+        this.stateStartTime = Game.time().sinceGameStart();
         this.telegraphDuration = durationMs;
         if (target != null) {
             faceTarget(target);
@@ -492,7 +506,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
      */
     private void executeAttack(BossActionState attack) {
         this.bossState = attack;
-        this.stateStartTime = Game.time().now();
+        this.stateStartTime = Game.time().sinceGameStart();
 
         if (attack == BossActionState.BITE || attack == BossActionState.SWIPE) {
             lastSwipeTime = stateStartTime;
@@ -520,7 +534,9 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 startAngle, biteArcAngle, Arc2D.PIE
             );
             if (target != null && !target.isDead()) {
-                if (biteSector.intersects(target.getBoundingBox()) || biteSector.contains(target.getCenter())) {
+                if ((biteSector.intersects(target.getBoundingBox()) || biteSector.contains(target.getCenter()))
+                        && WallRayHelper.hasLineOfSight(getCenter().getX(), getCenter().getY(),
+                                target.getCenter().getX(), target.getCenter().getY())) {
                     target.hit(aiBiteDamage);
                 }
             }
@@ -609,9 +625,10 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         double nextX = getX() + chargeDirX * step;
         double nextY = getY() + chargeDirY * step;
 
-        // KIỂM TRA ĐÂM VÀO TƯỜNG HOẶC RÌA MAP (BONK MECHANIC)
+        // KIỂM TRA ĐÂM VÀO TƯỜNG, CỬA ĐÓNG HOẶC RÌA MAP (BONK MECHANIC)
         boolean hasRoom = (level.RoomData.current() != null);
         boolean hitWall = !canOccupy(nextX, nextY)
+                || WallRayHelper.isPointBlocked(nextX + getWidth() / 2.0, nextY + getHeight() - 6.0, 4.0)
                 || (!hasRoom && (nextX <= 32 || nextX >= 960 || nextY <= 32 || nextY >= 520));
         if (hitWall) {
             // ĐẬP ĐẦU VÀO TƯỜNG -> BỊ CHOÁNG (STUNNED) TRONG 2.5 GIÂY!
@@ -753,7 +770,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 || bossState == BossActionState.BITE) {
             return;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         Point2D mousePos = Input.mouse().getMapLocation();
         Point2D center = getCenter();
         double angle;
@@ -824,7 +841,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         if (bossState == BossActionState.BONK_STUNNED || bossState == BossActionState.PHASE_TRANSITION || bossState == BossActionState.CHARGE) {
             return;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         Point2D mousePos = Input.mouse().getMapLocation();
         Point2D start = getCenter();
         double baseAngle;
@@ -854,7 +871,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         if (bossState == BossActionState.BONK_STUNNED || bossState == BossActionState.PHASE_TRANSITION || bossState == BossActionState.CHARGE) {
             return;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         Point2D start = getCenter();
 
         this.bossState = BossActionState.FIRE_SPIT;
@@ -898,7 +915,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 || bossState == BossActionState.BITE_WINDUP || bossState == BossActionState.BITE) {
             return;
         }
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         Point2D mousePos = Input.mouse().getMapLocation();
         Point2D start = getCenter();
         if (mousePos != null) {
@@ -936,7 +953,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
      * Chiêu 4: Bật Cuồng Nộ Pha 2 (Enrage) - Tăng tốc, hồi đầy máu, triệu hồi đệ tử!
      */
     public void toggleEnrage() {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         if (currentPhase == 1) {
             triggerPhase2(now);
             getHitPoints().setValue(getHitPoints().getMax());
@@ -1002,7 +1019,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             || (bossState == BossActionState.TELEGRAPH && nextAttackAfterTelegraph == BossActionState.CHARGE);
 
         if (isChargeTelegraph) {
-            long elapsed = Game.time().now() - stateStartTime;
+            long elapsed = Game.time().sinceGameStart() - stateStartTime;
             long totalDuration = (bossState == BossActionState.CHARGE_WINDUP) ? 200 : telegraphDuration;
 
             if (elapsed >= 0 && elapsed < totalDuration && totalDuration > 0) {
@@ -1013,7 +1030,10 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 double startDist = 16.0; // Bắt đầu từ mép trước của Boss
                 double originX = cx + chargeDirX * startDist;
                 double originY = cy + chargeDirY * startDist;
-                double rectLength = aiChargeDist;
+                double worldOriginX = getCenter().getX() + chargeDirX * startDist;
+                double worldOriginY = getCenter().getY() + chargeDirY * startDist;
+                double rectLength = Math.min(aiChargeDist,
+                        WallRayHelper.raycastDistance(worldOriginX, worldOriginY, angleRad, aiChargeDist, 3.0));
                 double rectWidth = aiChargeRectWidth;
 
                 g2.translate(originX, originY);
@@ -1036,7 +1056,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             }
         } else if (bossState == BossActionState.TELEGRAPH && nextAttackAfterTelegraph != BossActionState.BITE) {
             // Vòng cảnh báo cho các chiêu khác của AI (như Phun Lửa)
-            long pulse = (Game.time().now() / 80) % 2;
+            long pulse = (Game.time().sinceGameStart() / 80) % 2;
             g.setColor(pulse == 0 ? new Color(255, 30, 30, 210) : new Color(255, 140, 0, 160));
             g.setStroke(new BasicStroke(3f));
 
@@ -1057,7 +1077,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             || (bossState == BossActionState.TELEGRAPH && nextAttackAfterTelegraph == BossActionState.BITE);
 
         if (isBiteTelegraph) {
-            long elapsed = Game.time().now() - stateStartTime;
+            long elapsed = Game.time().sinceGameStart() - stateStartTime;
             long totalDuration = (bossState == BossActionState.BITE_WINDUP) ? 200 : telegraphDuration;
 
             // BẮT BUỘC: Chỉ vẽ khi còn trong thời gian lấy đà (elapsed < totalDuration).
@@ -1069,9 +1089,17 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 double rad = Math.toRadians(swipeAngleDeg);
                 double originX = cx + Math.cos(rad) * 16.0;
                 double originY = cy + Math.sin(rad) * 16.0;
+                double worldOriginX = getCenter().getX() + Math.cos(rad) * 16.0;
+                double worldOriginY = getCenter().getY() + Math.sin(rad) * 16.0;
                 double biteRadius = aiBiteRadius;
                 double biteArcAngle = 80.0;
                 double startAngle = -swipeAngleDeg - biteArcAngle / 2.0;
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        worldOriginX, worldOriginY, biteRadius,
+                        rad - Math.toRadians(biteArcAngle / 2.0), Math.toRadians(biteArcAngle));
+                if (wallClip != null) {
+                    g2.clip(wallClip);
+                }
                 Arc2D.Double biteSector = new Arc2D.Double(
                     originX - biteRadius, originY - biteRadius,
                     biteRadius * 2, biteRadius * 2,

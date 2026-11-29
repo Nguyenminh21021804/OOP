@@ -76,10 +76,12 @@ public class Player extends Creature implements IUpdateable, IRenderable {
 
     // --- Di chuyển & Dash ---
     private final double moveSpeed = 85.0;
+    private double slowMultiplier = 1.0;
+    private long slowUntilMs = 0;
     private final double dashSpeed = 240.0;
     private final long dashDurationMs = 190;
     private final long dashCooldownMs = 1200;
-    private static final int DASH_MANA_COST = 15;
+    private static final int DASH_MANA_COST = 0;
 
     private boolean dashing = false;
     private boolean weaponDashing = false;
@@ -351,7 +353,8 @@ public class Player extends Creature implements IUpdateable, IRenderable {
                 dx /= len;
                 dy /= len;
 
-                moveByPhysics(dx * moveSpeed * dt, dy * moveSpeed * dt);
+                double effectiveSpeed = moveSpeed * getActiveSlowMultiplier(nowMs);
+                moveByPhysics(dx * effectiveSpeed * dt, dy * effectiveSpeed * dt);
                 moving = true;
 
                 if (dx > 0) facingRight = true;
@@ -688,6 +691,32 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     public void restoreMana(int amount) {
         if (amount <= 0) return;
         mana = Math.min(maxMana, mana + amount);
+    }
+
+    public void applySlow(double factor, long durationMs) {
+        if (isDead() || durationMs <= 0) return;
+        double clamped = Math.max(0.1, Math.min(1.0, factor));
+        long now = System.currentTimeMillis();
+        if (now < slowUntilMs) {
+            // Đang bị chậm sẵn: giữ hệ số mạnh hơn và gia hạn thời gian, không cộng dồn làm tụt tốc vĩnh viễn
+            this.slowMultiplier = Math.min(this.slowMultiplier, clamped);
+            this.slowUntilMs = Math.max(this.slowUntilMs, now + durationMs);
+        } else {
+            this.slowMultiplier = clamped;
+            this.slowUntilMs = now + durationMs;
+        }
+    }
+
+    public double getActiveSlowMultiplier(long nowMs) {
+        if (nowMs >= slowUntilMs) {
+            slowMultiplier = 1.0;
+            return 1.0;
+        }
+        return slowMultiplier;
+    }
+
+    public boolean isSlowed() {
+        return System.currentTimeMillis() < slowUntilMs && slowMultiplier < 0.999;
     }
 
     public int heal(int amount) {

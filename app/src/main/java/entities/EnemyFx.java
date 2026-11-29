@@ -42,7 +42,7 @@ public final class EnemyFx {
             this.vy = vy;
             this.gravity = gravity;
             this.color = color;
-            this.born = Game.time().now();
+            this.born = Game.time().sinceGameStart();
             this.lifeMs = lifeMs;
         }
     }
@@ -130,7 +130,7 @@ public final class EnemyFx {
     }
 
     private static void renderParticles(Graphics2D g) {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
         Graphics2D g2 = (Graphics2D) g.create();
         try {
             for (Particle p : PARTICLES) {

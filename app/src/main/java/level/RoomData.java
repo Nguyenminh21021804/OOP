@@ -58,7 +58,9 @@ public final class RoomData {
     private final double heightPx;
     private final List<Rectangle2D> collisions = new ArrayList<>();
     private final List<Spawn> enemySpawns = new ArrayList<>();
+    private final List<Spawn> bossSpawns = new ArrayList<>();
     private final Map<String, Rectangle2D> doors = new LinkedHashMap<>();
+    private List<Rectangle2D> pits = Collections.emptyList();
     private Point2D playerSpawn;
     private Point2D bossSpawn;
 
@@ -100,7 +102,11 @@ public final class RoomData {
             } else if (name.equals("spawn_player")) {
                 playerSpawn = new Point2D.Double(x, y);
             } else if (name.equals("spawn_boss")) {
-                bossSpawn = new Point2D.Double(x, y);
+                if (bossSpawn == null) {
+                    bossSpawn = new Point2D.Double(x, y);
+                }
+                Map<String, String> props = properties(o);
+                bossSpawns.add(new Spawn(x, y, props.get("monster"), props.get("variant")));
             } else if (name.startsWith("door")) {
                 doors.put(name, new Rectangle2D.Double(x, y, w, h));
             }
@@ -161,8 +167,11 @@ public final class RoomData {
     public double getHeightPx() { return heightPx; }
     public List<Rectangle2D> getCollisions() { return Collections.unmodifiableList(collisions); }
     public List<Spawn> getEnemySpawns() { return Collections.unmodifiableList(enemySpawns); }
+    public List<Spawn> getBossSpawns() { return Collections.unmodifiableList(bossSpawns); }
     public Point2D getPlayerSpawn() { return playerSpawn; }
     public Point2D getBossSpawn() { return bossSpawn; }
     public Rectangle2D getDoor(String name) { return doors.get(name); }
     public Map<String, Rectangle2D> getDoors() { return Collections.unmodifiableMap(doors); }
+    public void setPits(List<Rectangle2D> pits) { this.pits = (pits != null) ? pits : Collections.emptyList(); }
+    public List<Rectangle2D> getPits() { return Collections.unmodifiableList(pits); }
 }

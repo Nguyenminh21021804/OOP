@@ -3,8 +3,10 @@ package traps;
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
 import de.gurkenlabs.litiengine.entities.Entity;
+import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
+import entities.Enemy;
 import player.Player;
 
 import java.awt.Color;
@@ -239,6 +241,20 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
                 if (dmgShape.intersects(foot)) {
                     Rectangle2D bounds = dmgShape.getBounds2D();
                     player.hitByTrap(damage, bounds.getCenterX(), bounds.getCenterY());
+                }
+            }
+        }
+
+        // Quái và Boss bước vào bẫy đang kích hoạt sẽ bị bật ra ngoài nhưng không mất máu
+        if (currentlyDangerous && Game.world().environment() != null) {
+            Shape dmgShape = getDamageShape();
+            Rectangle2D bounds = dmgShape.getBounds2D();
+            for (ICombatEntity entity : Game.world().environment().getCombatEntities()) {
+                if (entity instanceof Enemy enemy && !enemy.isDead()) {
+                    Rectangle2D foot = enemy.getFootBox();
+                    if (foot != null && dmgShape.intersects(foot)) {
+                        enemy.bounceOutOfTrap(bounds.getCenterX(), bounds.getCenterY());
+                    }
                 }
             }
         }

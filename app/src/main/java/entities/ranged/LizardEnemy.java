@@ -56,125 +56,58 @@ public class LizardEnemy extends RangedEnemy implements IRenderable {
 
     public LizardEnemy() {
         super(MonsterType.LIZARD);
-        this.attackWindupMs = 0;
+        this.attackWindupMs = DRAW_DURATION;
         this.attackPauseTotalMs = DRAW_DURATION + RECOIL_DURATION;
         this.setName("");
 
-        // Đăng ký quy tắc hoạt họa di chuyển walk và đứng idle rõ ràng
-        initAnimations();
-    }
-
-    /**
-     * Khởi tạo hoạt họa chạy (walk) và đứng (idle) đảm bảo chuyển động mượt mà và xoay mặt đúng hướng (Trái / Phải).
-     */
-    private void initAnimations() {
-        if (this.animations() == null) return;
-
-        Spritesheet idleSheet = Resources.spritesheets().get("lizard-f-idle");
-        Spritesheet walkSheet = Resources.spritesheets().get("lizard-f-walk");
-
-        if (idleSheet != null) {
-            Animation idleRight = new Animation("lizard-f-idle-right", idleSheet, true);
-            Animation idleLeft = AnimationController.flippedAnimation(idleRight, "lizard-f-idle-left", false);
-            this.animations().add(idleRight);
-            this.animations().add(idleLeft);
-            this.animations().add(new Animation("lizard-f-idle", idleSheet, true));
-            this.animations().setDefault(idleRight);
-        }
-
-        if (walkSheet != null) {
-            Animation walkRight = new Animation("lizard-f-walk-right", walkSheet, true);
-            Animation walkLeft = AnimationController.flippedAnimation(walkRight, "lizard-f-walk-left", false);
-            this.animations().add(walkRight);
-            this.animations().add(walkLeft);
-            this.animations().add(new Animation("lizard-f-walk", walkSheet, true));
-        }
-
-        this.animations().addRule(
-            c -> isMoving(),
-            c -> (this.getFacingDirection() == Direction.LEFT) ? "lizard-f-walk-left" : "lizard-f-walk-right"
-        );
-        this.animations().addRule(
-            c -> !isMoving(),
-            c -> (this.getFacingDirection() == Direction.LEFT) ? "lizard-f-idle-left" : "lizard-f-idle-right"
-        );
-    }
-
-    public boolean isMoving() {
-        if (isAiming || isAttacking || target == null || target.isDead()) {
-            return false;
-        }
-        return isInDetectionRange(target);
-    }
-
-    /**
-     * Không cho phép kích hoạt đòn đánh mới nếu đang trong chu kỳ kéo cung ngắm bắn.
-     */
-    @Override
-    public boolean canAttack() {
-        if (isAiming) {
-            return false;
-        }
-        return super.canAttack();
+        // Đăng ký quy tắc hoạt họa đứng/chạy/trúng đòn
+        registerRangedAnimations("lizard-f");
     }
 
     @Override
-    protected boolean canRetarget() {
-        return !isAiming && super.canRetarget();
+    protected boolean usesDefaultRangedAnimations() {
+        return false;
     }
 
     @Override
-    protected boolean canBeSeparated() {
-        return !isAiming && super.canBeSeparated();
+    protected boolean isBusyAttacking() {
+        return super.isBusyAttacking() || isAiming;
     }
 
-    /**
-     * Vòng lặp AI:
-     * - Trong lúc giương cung và kéo tên (isAiming == true), Lizard đứng yên, bám sát góc ngắm theo mục tiêu.
-     * - Khi kéo căng xong (elapsed >= DRAW_DURATION), lập tức phóng mũi tên và xóa tên trên cung.
-     * - Sau khi cung giật nảy xong (elapsed >= DRAW_DURATION + RECOIL_DURATION), kết thúc chu kỳ ngắm bắn.
-     */
     @Override
-    protected void updateAI() {
-        if (isAiming) {
-            long elapsed = Game.time().now() - bowDrawStartTime;
+    protected void onAttackWindupStart(ICombatEntity target, long now) {
+        this.isAiming = true;
+        this.arrowReleased = false;
+        this.bowDrawStartTime = now;
+        updateAimAngle(target);
+    }
 
-            // 1. Liên tục cập nhật góc ngắm theo mục tiêu trong lúc kéo cung
-            if (target != null && !target.isDead()) {
-                updateAimAngle(target);
-            }
-
-            // 2. Đúng thời điểm kéo căng xong (220ms) và chưa bắn: PHÓNG MŨI TÊN ĐI NGAY
-            if (!arrowReleased && elapsed >= DRAW_DURATION) {
-                arrowReleased = true; // Đánh dấu đã bắn: Mũi tên trên cung biến mất NGAY LẬP TỨC
-                shootArrow();         // Sinh thực thể đạn bay (Projectile)
-            }
-
-            // 3. Hết thời gian giật cung (220 + 90 = 310ms): Hạ cung, tính cooldown và tiếp tục di chuyển
-            if (elapsed >= DRAW_DURATION + RECOIL_DURATION) {
-                isAiming = false;
-                recordAttack(); // Bắt đầu tính cooldown từ thời điểm mũi tên đã rời cung
-            }
-
-            return; // Đứng yên trong suốt chu kỳ bắn, không di chuyển hỗn loạn
+    @Override
+    protected void onAttackWindupTick(ICombatEntity target, long elapsed) {
+        if (isAiming && target != null && !target.isDead()) {
+            updateAimAngle(target);
         }
+    }
 
-        // Khi di chuyển bình thường: Đi hướng nào thì quay mặt về hướng đó (theo logic của RangedEnemy)
-        super.updateAI();
+    @Override
+    protected void onAttackFinished() {
+        this.isAiming = false;
+    }
+
+    @Override
+    protected void onAttackInterrupted(boolean duringWindup) {
+        this.isAiming = false;
+        this.arrowReleased = false;
     }
 
     /**
-     * Bắt đầu động tác giương cung, kéo căng dây cung và nạp mũi tên.
+     * Phóng mũi tên khi kéo cung xong (được RangedEnemy gọi đúng thời điểm attackWindupMs).
      */
     @Override
     public void attack(ICombatEntity target) {
-        if (target == null || target.isDead() || isAiming) return;
-
-        this.isAiming = true;
-        this.arrowReleased = false; // Đặt tên lên dây cung
-        this.bowDrawStartTime = Game.time().now();
-
-        updateAimAngle(target);
+        if (target == null || target.isDead()) return;
+        this.arrowReleased = true;
+        shootArrow();
     }
 
     /**
@@ -238,7 +171,7 @@ public class LizardEnemy extends RangedEnemy implements IRenderable {
     public void render(Graphics2D g) {
         if (isDead() || !isAiming) return;
 
-        long elapsed = Game.time().now() - bowDrawStartTime;
+        long elapsed = Game.time().sinceGameStart() - bowDrawStartTime;
 
         if (bowSpritesheet == null) {
             bowSpritesheet = Resources.spritesheets().get("bow-shoot");

@@ -89,9 +89,9 @@ public class MeleeEnemy extends Enemy {
     private double lockedAngleRad;  // radian, hệ tọa độ màn hình (dùng cho lao tới, hiệu ứng)
 
     // Nhận biết, mất dấu, quay về
-    private long alertMs = 450;          // khựng khi vừa nhận ra mục tiêu (mỗi quái nhân 0,7–1,3)
-    private long loseSightMs = 600;      // không còn nhận biết được mục tiêu quá lâu này thì chuyển sang tìm kiếm
-    private long searchMs = 3000;        // tìm kiếm tối đa bấy lâu rồi bỏ cuộc
+    private long alertMs = 180;          // khựng ngắn khi vừa nhận ra mục tiêu rồi lao lại tấn công
+    private long loseSightMs = 250;
+    private long searchMs = 3000;
     private long lastSeenTime = 0;
     private Point2D lastSeenFeet;        // chỗ thấy mục tiêu lần cuối (tâm chân)
 
@@ -125,7 +125,7 @@ public class MeleeEnemy extends Enemy {
 
     @Override
     protected void updateAI() {
-        long now = Game.time().now();
+        long now = Game.time().sinceGameStart();
 
         switch (state) {
             case IDLE:
@@ -156,34 +156,24 @@ public class MeleeEnemy extends Enemy {
                 updateReturn(now);
                 break;
         }
-        applySeparation();   // [GĐ2] tách khỏi quái khác và người chơi
     }
 
     private void updateIdle(long now) {
         if (hasValidTarget() && canPerceive(target)) {
             beginAlert(now);
-            return;
         }
-        idleBehavior(now);   // [GĐ10]
     }
 
-    /** Đứng canh quanh nhà: thỉnh thoảng đổi hướng nhìn hoặc đi vài bước tới một điểm gần đó. */
-
+    /** Đứng yên tại chỗ khi chưa nhìn thấy mục tiêu. */
 
     private void updateChase(long now) {
-        if (!hasValidTarget()) {
-            beginReturn(now);
+        if (!hasValidTarget() || !canPerceive(target, 1.1)) {
+            target = null;
+            changeState(State.IDLE, now);
             return;
         }
-
-        // [GĐ6] Còn nhận biết được mục tiêu thì ghi nhớ chỗ thấy; mất dấu quá lâu thì chuyển sang tìm kiếm
-        if (canPerceive(target, 1.3)) {
-            lastSeenTime = now;
-            lastSeenFeet = targetFeet();
-        } else if (now - lastSeenTime > loseSightMs) {
-            changeState(State.SEARCH, now);
-            return;
-        }
+        lastSeenTime = now;
+        lastSeenFeet = targetFeet();
 
         // [GĐ3] Đã đủ quái đang ra đòn: giữ khoảng cách, đi vòng chờ tới lượt
         if (!attackSlotAvailable()) {
@@ -257,9 +247,9 @@ public class MeleeEnemy extends Enemy {
     }
 
     private void updateRecover(long now) {
-        if (now - stateStartTime >= currentWindupMs) {
+        if (now - stateStartTime >= currentRecoverMs) {
             onRecoverEnd();
-            changeState(hasValidTarget() ? State.CHASE : State.IDLE, now);
+            changeState(hasValidTarget() && canPerceive(target, 1.1) ? State.CHASE : State.IDLE, now);
         }
     }
 
@@ -384,10 +374,10 @@ public class MeleeEnemy extends Enemy {
 
         wakeAllies(now);
 
-        // [GĐ6] Bị đánh bất ngờ khi chưa chiến đấu: nhận ra kẻ gần nhất dù chưa nhìn thấy, rồi đuổi ngay không khựng
+        // Bị đánh trong lúc đang đứng yên: chỉ đuổi theo nếu nhìn thấy kẻ tấn công trong tầm nhìn
         if (!hasValidTarget() || state == State.IDLE || state == State.ALERT
                 || state == State.SEARCH || state == State.RETURN) {
-            ICombatEntity attacker = findNearest(detectionRange * 1.5, false);
+            ICombatEntity attacker = findNearest(detectionRange, true);
             if (attacker != null) {
                 target = attacker;
                 lastSeenTime = now;
@@ -520,7 +510,7 @@ public class MeleeEnemy extends Enemy {
         if (state != State.WINDUP || currentWindupMs <= 0) {
             return 0;
         }
-        long elapsed = Game.time().now() - stateStartTime;
+        long elapsed = Game.time().sinceGameStart() - stateStartTime;
         return Math.max(0, Math.min(1, (double) elapsed / currentWindupMs));
     }
 
@@ -592,36 +582,27 @@ public class MeleeEnemy extends Enemy {
     }
 
     private void updateSearch(long now) {
-        // Thấy lại mục tiêu thì đuổi tiếp luôn, không khựng
         if (hasValidTarget() && canPerceive(target)) {
             lastSeenTime = now;
             changeState(State.CHASE, now);
             return;
         }
-        if (now - stateStartTime > searchMs || lastSeenFeet == null) {
-            beginReturn(now);
-            return;
-        }
-        // Đi tới chỗ thấy lần cuối, tới nơi thì đứng nhìn quanh (đổi hướng mỗi 0,6 giây)
-        if (moveToPoint(lastSeenFeet, moveSpeed, 6, true)) {
-            faceHorizontal(((now - stateStartTime) / 600) % 2 == 0);
-        }
+        target = null;
+        changeState(State.IDLE, now);
     }
 
     private void beginReturn(long now) {
         target = null;
-        changeState(State.RETURN, now);
+        changeState(State.IDLE, now);
     }
 
     private void updateReturn(long now) {
-        // Thấy người chơi trên đường về: phản ứng như lần đầu
         if (hasValidTarget() && canPerceive(target)) {
             beginAlert(now);
             return;
         }
-        if (home == null || moveToPoint(home, moveSpeed * 0.7, 4, true)) {
-            changeState(State.IDLE, now);
-        }
+        target = null;
+        changeState(State.IDLE, now);
     }
 
     /** [GĐ6] Vừa nhận ra mục tiêu: dấu "!" trên đầu quái. Có thể thêm âm thanh. */

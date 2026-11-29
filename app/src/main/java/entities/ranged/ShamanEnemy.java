@@ -43,172 +43,81 @@ public class ShamanEnemy extends RangedEnemy implements IRenderable {
     public ShamanEnemy() {
         super(MonsterType.ORC_SHAMAN);
         this.setName("");
-        initAnimations();
-    }
-
-    private void initAnimations() {
-        if (this.animations() == null) return;
-
-        Spritesheet idleSheet = Resources.spritesheets().get("orc-shaman-idle");
-        Spritesheet walkSheet = Resources.spritesheets().get("orc-shaman-walk");
-
-        if (idleSheet != null) {
-            Animation idleRight = new Animation("orc-shaman-idle-right", idleSheet, true);
-            Animation idleLeft = AnimationController.flippedAnimation(idleRight, "orc-shaman-idle-left", false);
-            this.animations().add(idleRight);
-            this.animations().add(idleLeft);
-            this.animations().add(new Animation("orc-shaman-idle", idleSheet, true));
-            this.animations().setDefault(idleRight);
-        }
-
-        if (walkSheet != null) {
-            Animation walkRight = new Animation("orc-shaman-walk-right", walkSheet, true);
-            Animation walkLeft = AnimationController.flippedAnimation(walkRight, "orc-shaman-walk-left", false);
-            this.animations().add(walkRight);
-            this.animations().add(walkLeft);
-            this.animations().add(new Animation("orc-shaman-walk", walkSheet, true));
-        }
-
-        this.animations().addRule(
-            c -> isMoving(),
-            c -> (this.getFacingDirection() == Direction.LEFT) ? "orc-shaman-walk-left" : "orc-shaman-walk-right"
-        );
-        this.animations().addRule(
-            c -> !isMoving(),
-            c -> (this.getFacingDirection() == Direction.LEFT) ? "orc-shaman-idle-left" : "orc-shaman-idle-right"
-        );
-    }
-
-    public boolean isMoving() {
-        if (isCasting || isAttacking || target == null || target.isDead()) {
-            return false;
-        }
-        return isInDetectionRange(target);
-    }
-
-    /**
-     * Không cho phép bắt đầu niệm đợt mới nếu đang trong quá trình niệm chú.
-     */
-    @Override
-    public boolean canAttack() {
-        if (isCasting) {
-            return false;
-        }
-        return super.canAttack();
+        this.attackWindupMs = castDuration;
+        this.attackPauseTotalMs = castDuration;
+        registerRangedAnimations("orc-shaman");
     }
 
     @Override
-    protected boolean canRetarget() {
-        return !isCasting && super.canRetarget();
+    protected boolean usesDefaultRangedAnimations() {
+        return false;
     }
 
     @Override
-    protected boolean canBeSeparated() {
-        return !isCasting && super.canBeSeparated();
+    protected boolean isBusyAttacking() {
+        return super.isBusyAttacking() || isCasting;
     }
 
-
-    /**
-     * Vòng lặp AI chính của Shaman:
-     * - Dọn dẹp đệ tử đã chết.
-     * - Nếu đang niệm chú (isCasting): đứng yên, quay mặt về mục tiêu, chờ đủ 800ms rồi triệu hồi hoặc bắn.
-     * - Nếu chưa niệm và đủ điều kiện: bắt đầu niệm chú ngay!
-     */
     @Override
     protected void updateAI() {
         cleanUpDeadMinions();
-
-        // 1. Đang trong chu kỳ niệm chú triệu hồi (800ms) - LÚC TẤN CÔNG: quay mặt về nhân vật
-        if (isCasting) {
-            long elapsed = Game.time().now() - castStartTime;
-
-            // Xoay mặt theo mục tiêu (nhân vật)
-            if (target != null && !target.isDead()) {
-                faceTarget(target);
-            }
-
-            // Hoàn thành niệm chú đúng 800ms
-            if (elapsed >= castDuration) {
-                finishCasting();
-                isCasting = false;
-                recordAttack(); // Bắt đầu tính cooldown từ khi triệu hồi/bắn xong
-            }
-
-            return; // Khựng lại đứng yên giơ gậy trong suốt thời gian niệm chú
-        }
-
-        if (target == null) {
-            return;
-        }
-
-        if (!isInDetectionRange(target)) {
-            return;
-        }
-
-        // Bước 2: Kiểm tra bắt đầu niệm chú triệu hồi (LÚC TẤN CÔNG: quay mặt về nhân vật)
-        if (canAttack() && isInAttackRange(target) && hasAttackLine()) {
-            startCasting(target);
-            return;
-        }
-
-        double distance = this.getCenter().distance(target.getCenter());
-
-        // Bước 3: Di chuyển giữ cự ly an toàn (kiting) hoặc tiến lại gần (ĐI HƯỚNG NÀO QUAY MẶT HƯỚNG ĐÓ)
-        if (distance < safeDistance) {
-            moveAway(target.getCenter());
-        } else if (distance > attackRange) {
-            moveTowards(target.getCenter());
-        } else {
-            strafeLeftRight(target);
-        }
+        super.updateAI();
     }
 
-    /**
-     * Bắt đầu giơ gậy phép niệm chú triệu hồi.
-     */
+    @Override
+    protected void onAttackWindupStart(ICombatEntity target, long now) {
+        this.isCasting = true;
+        this.castStartTime = now;
+        this.targetSpawnPos = pickSafeSummonPos();
+    }
+
     @Override
     public void attack(ICombatEntity target) {
-        startCasting(target);
+        finishCasting();
+    }
+
+    @Override
+    protected void onAttackFinished() {
+        this.isCasting = false;
+        this.targetSpawnPos = null;
+    }
+
+    @Override
+    protected void onAttackInterrupted(boolean duringWindup) {
+        this.isCasting = false;
+        this.targetSpawnPos = null;
+    }
+
+    private Point2D pickSafeSummonPos() {
+        level.RoomData room = level.RoomData.current();
+        Point2D myFeet = getFeetCenter();
+        double[] offsets = {36, -36, 26, -26, 0};
+        for (double ox : offsets) {
+            double sx = myFeet.getX() + ox;
+            double sy = myFeet.getY();
+            if (room == null || !room.blocks(new java.awt.geom.Rectangle2D.Double(sx - 6, sy - 4, 12, 8))) {
+                return new Point2D.Double(sx, sy);
+            }
+        }
+        return myFeet;
     }
 
     /**
-     * Kích hoạt niệm chú: Xác định vị trí xuất hiện vòng ma thuật bên cạnh Shaman.
-     */
-    private void startCasting(ICombatEntity target) {
-        if (target == null || target.isDead() || isCasting) return;
-
-        this.isCasting = true;
-        this.castStartTime = Game.time().now();
-        faceTarget(target);
-
-        // Vị trí vòng ma thuật xuất hiện lệch bên cạnh Shaman ~35-45px
-        double side = (random.nextBoolean() ? 1 : -1) * (35 + random.nextInt(15));
-        this.targetSpawnPos = new Point2D.Double(this.getX() + side, this.getY() + 10);
-    }
-
-    /**
-     * Hoàn tất niệm chú: Triệu hồi Skeleton hoặc Doc nếu chưa đủ 3 đệ tử,
+     * Hoàn tất niệm chú: Triệu hồi Skeleton hoặc Doc nếu chưa đủ đệ tử,
      * nếu đã đủ đệ tử thì phóng cầu lửa ma pháp tấn công mục tiêu.
      */
     private void finishCasting() {
         if (Game.world().environment() == null) return;
 
         if (summonedMinions.size() < maxMinions) {
-            // Triệu hồi ngẫu nhiên SkeletonEnemy hoặc DocEnemy
-            Enemy minion;
-            if (random.nextBoolean()) {
-                minion = new SkeletonEnemy();
-            } else {
-                minion = new DocEnemy();
-            }
+            Enemy minion = random.nextBoolean() ? new SkeletonEnemy() : new DocEnemy();
 
-            Point2D spawnLoc = (targetSpawnPos != null) ? targetSpawnPos : new Point2D.Double(getX() + 35, getY() + 10);
-            minion.setLocation(spawnLoc);
-            minion.setTeam(TEAM_ENEMY); // Cùng phe Enemy
-            minion.scaleForMap(
-                    Math.min(minion.getMaxHealth(), this.getMaxHealth()),
-                    Math.min(minion.getDamage(), this.getDamage())
-            );
+            Point2D spawnFeet = (targetSpawnPos != null) ? targetSpawnPos : getFeetCenter();
+            minion.placeFeetAt(spawnFeet.getX(), spawnFeet.getY());
+            minion.setTeam(TEAM_ENEMY);
+            int scaledHp = Math.max(12, Math.min(minion.getMaxHealth(), Math.max(12, this.getMaxHealth() / 2)));
+            int scaledDmg = Math.max(1, Math.min(minion.getDamage(), this.getDamage()));
+            minion.scaleForMap(scaledHp, scaledDmg);
 
             summonedMinions.add(minion);
             Game.world().environment().add(minion);
@@ -216,7 +125,7 @@ public class ShamanEnemy extends RangedEnemy implements IRenderable {
             // Đã đủ đệ tử -> phóng đạn lửa ma pháp từ gậy phép vào mục tiêu
             if (target != null && !target.isDead()) {
                 new Projectile(
-                        "Fire bullet",
+                        "fire-bullet",
                         this.getCenter(),
                         target.getCenter(),
                         this.getProjectileSpeed(),
@@ -305,7 +214,7 @@ public class ShamanEnemy extends RangedEnemy implements IRenderable {
 
             // Chạy 4 frame hoạt họa của vòng ma thuật xoay tròn
             int totalFrames = summonSpritesheet.getTotalNumberOfSprites();
-            int frame = totalFrames > 1 ? (int) ((Game.time().now() / 90) % totalFrames) : 0;
+            int frame = totalFrames > 1 ? (int) ((Game.time().sinceGameStart() / 90) % totalFrames) : 0;
             BufferedImage summonImg = summonSpritesheet.getSprite(frame);
 
             if (summonImg != null) {

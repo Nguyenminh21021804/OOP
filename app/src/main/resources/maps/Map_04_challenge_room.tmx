@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="14" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="49">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="14" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="55">
  <tileset firstgid="1" source="floor_traps.tsx"/>
  <tileset firstgid="50" source="room_frame.tsx"/>
  <tileset firstgid="98" source="item.tsx"/>
@@ -85,48 +85,6 @@
     <property name="require_all" type="bool" value="true"/>
    </properties>
   </object>
-  <object id="12" name="spawn_enemy" x="196" y="144">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="15" name="spawn_enemy" x="33.5" y="143">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="16" name="spawn_enemy" x="67.5" y="41">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="18" name="spawn_enemy" x="32.5" y="79.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="19" name="spawn_enemy" x="166.5" y="42">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="20" name="spawn_enemy" x="203" y="87.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
   <object id="22" name="pit_14" type="pit" x="128" y="64" width="16.3333" height="16.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
@@ -179,6 +137,43 @@
     <property name="direction" value="south"/>
     <property name="locked_until_clear" type="bool" value="false"/>
    </properties>
+  </object>
+  <object id="49" name="spawn_enemy" x="32.5" y="79.5">
+   <properties>
+    <property name="monster" value="TINY_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="50" name="spawn_enemy" x="33.5" y="143">
+   <properties>
+    <property name="monster" value="CHORT"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="51" name="spawn_enemy" x="67.5" y="41">
+   <properties>
+    <property name="monster" value="MASKED_ORC"/>
+    <property name="variant" value="elite"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="52" name="spawn_enemy" x="166.5" y="42">
+   <properties>
+    <property name="monster" value="DOC"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="53" name="spawn_enemy" x="196" y="144">
+   <properties>
+    <property name="monster" value="IMP"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="54" name="spawn_enemy" x="203" y="87.5">
+   <properties>
+    <property name="monster" value="ORC_SHAMAN"/>
+   </properties>
+   <point/>
   </object>
  </objectgroup>
 </map>

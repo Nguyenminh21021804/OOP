@@ -75,15 +75,12 @@ public abstract class Weapon {
         return true;
     }
 
-    /** Kỹ năng vũ khí (phím U) */
+    /** Kỹ năng vũ khí (phím U) — không tiêu tốn Mana */
     public String useSkill(Player owner) {
         if (isBusy()) return "";
         long now = System.currentTimeMillis();
         if (now - lastSkillTimeMs < skillCooldownMs) {
             return "Skill dang hoi chieu!";
-        }
-        if (!owner.consumeMana(skillManaCost)) {
-            return "Khong du Mana! (Can " + skillManaCost + ")";
         }
 
         lastSkillTimeMs = now;
@@ -153,7 +150,7 @@ public abstract class Weapon {
     public int getLevel() { return level; }
     public int getDamage() { return damage; }
     public int getSkillDamage() { return skillDamage; }
-    public int getSkillManaCost() { return skillManaCost; }
+    public int getSkillManaCost() { return 0; }
 
     public long getSkillCooldownRemainingMs() {
         return Math.max(0, skillCooldownMs - (System.currentTimeMillis() - lastSkillTimeMs));

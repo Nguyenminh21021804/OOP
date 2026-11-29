@@ -47,85 +47,16 @@ public class NecromancerEnemy extends RangedEnemy {
             return;
         }
 
-        // Vị trí xuất phát của đạn tối (từ tâm Necromancer)
-        Point2D startPos = new Point2D.Double(this.getCenter().getX(), this.getCenter().getY());
-
-        // Tạo đạn homing — cập nhật hướng bay mỗi frame
-        launchHomingDarkBolt(startPos, target);
-    }
-
-    /**
-     * Phóng đạn tối homing (dark_bolt) từ vị trí bắt đầu đến mục tiêu.
-     * 
-     * Cơ chế homing đơn giản:
-     *   - Mỗi frame, tính lại góc từ vị trí đạn đến mục tiêu
-     *   - Cập nhật vận tốc đạn theo hướng mới
-     *   - Nếu đạn đến đủ gần mục tiêu → gây sát thương
-     *   - Đạn tự hủy sau khi trúng hoặc bay quá xa
-     */
-    private void launchHomingDarkBolt(Point2D startPos, ICombatEntity target) {
-        // Mảng lưu vị trí đạn (dùng mảng để có thể thay đổi trong lambda)
-        final double[] bulletPos = {startPos.getX(), startPos.getY()};
-
-        // Khoảng cách tối đa đạn có thể bay trước khi tự hủy
-        final double maxTravelDistance = 600;
-        final double[] traveledDistance = {0};
-
-        // Bán kính va chạm — nếu đạn gần mục tiêu hơn giá trị này → trúng
-        final double hitRadius = 15.0;
-
-        // Đánh dấu đạn còn hoạt động
-        final boolean[] active = {true};
-
-        int sát_thương = getDamage();
-        final var spawnEnv = Game.world().environment();
-
-        // Đăng ký cập nhật mỗi frame cho đạn homing
-        Game.loop().attach(() -> {
-            // Đạn đã hết hoạt động
-            if (!active[0]) {
-                return;
-            }
-
-            // Mục tiêu đã chết, chủ thể đã chết hoặc đã chuyển map — hủy đạn
-            if (target.isDead() || this.isDead() || Game.world().environment() != spawnEnv) {
-                active[0] = false;
-                return;
-            }
-
-            // === Tính hướng homing: từ đạn đến mục tiêu hiện tại ===
-            double dx = target.getCenter().getX() - bulletPos[0];
-            double dy = target.getCenter().getY() - bulletPos[1];
-            double distToTarget = Math.sqrt(dx * dx + dy * dy);
-
-            // Kiểm tra va chạm — đạn đã trúng mục tiêu
-            if (distToTarget <= hitRadius) {
-                target.hit(sát_thương);
-                active[0] = false;
-                return;
-            }
-
-            // Chuẩn hóa hướng và di chuyển đạn
-            double dirX = dx / distToTarget;
-            double dirY = dy / distToTarget;
-
-            // Tính quãng đường di chuyển trong frame này
-            // Game.loop().getDeltaTime() trả về thời gian giữa 2 frame (ms)
-            double deltaSeconds = Game.loop().getDeltaTime() / 1000.0;
-            double moveStep = projectileSpeed * deltaSeconds;
-
-            // Cập nhật vị trí đạn theo hướng homing
-            bulletPos[0] += dirX * moveStep;
-            bulletPos[1] += dirY * moveStep;
-
-            // Cộng dồn quãng đường đã bay
-            traveledDistance[0] += moveStep;
-
-            // Đạn bay quá xa — tự hủy
-            if (traveledDistance[0] >= maxTravelDistance) {
-                active[0] = false;
-            }
-        });
+        // Bắn đạn tối homing có render và va chạm tường chuẩn qua Projectile
+        new Projectile(
+                "dark_bolt",
+                this.getCenter(),
+                target,
+                this.getProjectileSpeed(),
+                this.getDamage(),
+                TEAM_PLAYER,
+                null
+        );
     }
 
     /**
@@ -145,43 +76,47 @@ public class NecromancerEnemy extends RangedEnemy {
         // === Dọn dẹp lính xương đã chết ===
         cleanUpDeadMinions();
 
-        // === Kiểm tra và triệu hồi lính xương mới ===
-        long now = Game.time().now();
+        // === Kiểm tra và triệu hồi lính xương mới (chỉ khi đang COMBAT và nhìn thấy mục tiêu) ===
+        long now = Game.time().sinceGameStart();
         boolean cooldownElapsed = (now - lastSummonTime) >= summonCooldownMs;
         boolean canSummonMore = getAliveMinionsCount() < maxSummons;
 
-        if (cooldownElapsed && canSummonMore && target != null && !target.isDead()) {
+        if (getState() == State.COMBAT && cooldownElapsed && canSummonMore && target != null && !target.isDead()) {
             summonMinion();
             lastSummonTime = now;
         }
     }
 
     /**
-     * Triệu hồi một SkeletonEnemy tại vị trí của Necromancer.
-     * 
-     * Lính xương được tạo ra ngay bên cạnh Necromancer và
-     * tự động tấn công người chơi theo AI riêng của nó.
+     * Triệu hồi một SkeletonEnemy tại vị trí hợp lệ (không kẹt tường) cạnh Necromancer.
      */
     private void summonMinion() {
-        // Tạo lính xương mới
+        if (Game.world().environment() == null) return;
+
         SkeletonEnemy skeleton = new SkeletonEnemy();
+        level.RoomData room = level.RoomData.current();
+        Point2D myFeet = getFeetCenter();
+        double spawnX = myFeet.getX();
+        double spawnY = myFeet.getY();
 
-        // Đặt vị trí lính xương tại vị trí Necromancer (lệch nhẹ để không chồng)
-        double offsetX = (Math.random() - 0.5) * 40; // lệch ngẫu nhiên ±20px
-        double offsetY = (Math.random() - 0.5) * 40;
-        skeleton.setLocation(
-                this.getX() + offsetX,
-                this.getY() + offsetY
-        );
-        skeleton.scaleForMap(
-                Math.min(skeleton.getMaxHealth(), this.getMaxHealth()),
-                Math.min(skeleton.getDamage(), this.getDamage())
-        );
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double offsetX = (Math.random() - 0.5) * 36;
+            double offsetY = (Math.random() - 0.5) * 36;
+            double cx = myFeet.getX() + offsetX;
+            double cy = myFeet.getY() + offsetY;
+            if (room == null || !room.blocks(new java.awt.geom.Rectangle2D.Double(cx - 5, cy - 3, 10, 6))) {
+                spawnX = cx;
+                spawnY = cy;
+                break;
+            }
+        }
 
-        // Thêm vào danh sách quản lý
+        skeleton.placeFeetAt(spawnX, spawnY);
+        int scaledHp = Math.max(12, Math.min(skeleton.getMaxHealth(), Math.max(12, this.getMaxHealth() / 2)));
+        int scaledDmg = Math.max(1, Math.min(skeleton.getDamage(), this.getDamage()));
+        skeleton.scaleForMap(scaledHp, scaledDmg);
+
         summonedMinions.add(skeleton);
-
-        // Thêm vào thế giới game để hoạt động
         Game.world().environment().add(skeleton);
     }
 

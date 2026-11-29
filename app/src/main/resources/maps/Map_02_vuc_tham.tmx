@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="12" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="35">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="12" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="39">
  <tileset firstgid="1" source="floor_traps.tsx"/>
  <tileset firstgid="50" source="walls_decor.tsx"/>
  <tileset firstgid="242" source="room_frame.tsx"/>
@@ -92,34 +92,6 @@
     <property name="kind" value="mp"/>
    </properties>
   </object>
-  <object id="19" name="spawn_enemy" x="189.5" y="144.5">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="20" name="spawn_enemy" x="287.5" y="153">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="21" name="spawn_enemy" x="111" y="161">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="22" name="spawn_enemy" x="82.5" y="32">
-   <properties>
-    <property name="delay" type="int" value="0"/>
-    <property name="enemyType" value="goblin"/>
-   </properties>
-   <point/>
-  </object>
   <object id="23" name="door_west" x="20.5" y="80.5" width="8" height="29">
    <properties>
     <property name="direction" value="west"/>
@@ -148,5 +120,29 @@
   <object id="32" name="collision" x="33.5" y="73.25" width="9" height="7.5"/>
   <object id="33" name="collision" x="323" y="122.25" width="9" height="7.5"/>
   <object id="34" name="collision" x="323" y="74.25" width="9" height="7.5"/>
+  <object id="35" name="spawn_enemy" x="82.5" y="32">
+   <properties>
+    <property name="monster" value="ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="36" name="spawn_enemy" x="111" y="161">
+   <properties>
+    <property name="monster" value="TINY_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="37" name="spawn_enemy" x="189.5" y="144.5">
+   <properties>
+    <property name="monster" value="SKELET"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="38" name="spawn_enemy" x="287.5" y="153">
+   <properties>
+    <property name="monster" value="ICE_ZOMBIE"/>
+   </properties>
+   <point/>
+  </object>
  </objectgroup>
 </map>

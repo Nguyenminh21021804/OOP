@@ -4,11 +4,13 @@ import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
 import entities.MonsterType;
+import entities.WallRayHelper;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Point2D;
 import java.util.List;
@@ -65,7 +67,7 @@ public final class MeleeAttackVfx {
         this.reach = reach;
         this.arcDegrees = arcDegrees;
         this.durationMs = Math.max(1, durationMs);
-        this.startTime = Game.time().now();
+        this.startTime = Game.time().sinceGameStart();
     }
 
     /** Vùng báo hiệu hình quạt, tự biến mất khi quái rời pha WINDUP. */
@@ -128,7 +130,7 @@ public final class MeleeAttackVfx {
             return;
         }
 
-        long elapsed = Game.time().now() - startTime;
+        long elapsed = Game.time().sinceGameStart() - startTime;
 
         // Điều kiện kết thúc
         if (kind == Kind.TELEGRAPH
@@ -179,29 +181,42 @@ public final class MeleeAttackVfx {
         boolean committed = progress > 0.75;   // sắp đánh: đổi sang trắng
         Color fill = committed ? withAlpha(Color.WHITE, 110) : withAlpha(color, 80);
         Color edge = withAlpha(color, 170);
+        Point2D worldCenter = owner.getCenter();
         double grown = Math.floor(reach * progress / TELEGRAPH_STEP_PX) * TELEGRAPH_STEP_PX;
 
         switch (shape) {
-            case RING:
+            case RING: {
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        worldCenter.getX(), worldCenter.getY(), reach, 0, Math.PI * 2.0);
+                if (wallClip != null) g2.clip(wallClip);
                 g2.setColor(fill);
                 g2.fill(new Ellipse2D.Double(cx - grown, cy - grown, 2 * grown, 2 * grown));
                 g2.setColor(edge);
                 g2.setStroke(new BasicStroke(1f));
                 g2.draw(new Ellipse2D.Double(cx - reach, cy - reach, 2 * reach, 2 * reach));
                 break;
+            }
             case LINE: {
+                double clippedReach = WallRayHelper.raycastDistance(
+                        worldCenter.getX(), worldCenter.getY(), owner.getLockedAngleRad(), reach, 1.5);
+                double clippedGrown = Math.min(grown, clippedReach);
                 AffineTransform saved = g2.getTransform();
                 g2.translate(cx, cy);
                 g2.rotate(owner.getLockedAngleRad());
                 g2.setColor(fill);
-                g2.fill(new Rectangle2D.Double(0, -lineWidth / 2, grown, lineWidth));
+                g2.fill(new Rectangle2D.Double(0, -lineWidth / 2, clippedGrown, lineWidth));
                 g2.setColor(edge);
                 g2.setStroke(new BasicStroke(1f));
-                g2.draw(new Rectangle2D.Double(0, -lineWidth / 2, reach, lineWidth));
+                g2.draw(new Rectangle2D.Double(0, -lineWidth / 2, clippedReach, lineWidth));
                 g2.setTransform(saved);
                 break;
             }
             default: {   // ARC
+                double sweepRad = Math.toRadians(arcDegrees);
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        worldCenter.getX(), worldCenter.getY(), reach,
+                        owner.getLockedAngleRad() - sweepRad / 2.0, sweepRad);
+                if (wallClip != null) g2.clip(wallClip);
                 double r = grown * scale;
                 g2.setColor(fill);
                 g2.fill(new Arc2D.Double(cx - r, cy - r, 2 * r, 2 * r, startDeg, arcDegrees, Arc2D.PIE));
@@ -219,27 +234,40 @@ public final class MeleeAttackVfx {
         int stage = (int) Math.min(2, elapsed * 3 / durationMs);
         float[] widths = {5f, 3f, 1f};
         double[] radiusFactor = {0.80, 0.90, 1.00};
+        Point2D worldCenter = owner.getCenter();
         g2.setColor(stage == 0 ? Color.WHITE : color);
 
         switch (shape) {
-            case RING: {   // sóng xung kích lan ra
+            case RING: {   // sóng xung kích lan ra (bị tường chắn)
                 double r = reach * radiusFactor[stage];
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        worldCenter.getX(), worldCenter.getY(), r, 0, Math.PI * 2.0);
+                if (wallClip != null) g2.clip(wallClip);
                 g2.setStroke(new BasicStroke(widths[stage], BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
                 g2.draw(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
                 break;
             }
-            case LINE: {   // vệt lao: đoạn sáng trượt dần ra xa
+            case LINE: {   // vệt lao: đoạn sáng trượt dần ra xa, dừng tại tường
+                double clippedReach = WallRayHelper.raycastDistance(
+                        worldCenter.getX(), worldCenter.getY(), owner.getLockedAngleRad(), reach, 1.5);
                 AffineTransform saved = g2.getTransform();
                 g2.translate(cx, cy);
                 g2.rotate(owner.getLockedAngleRad());
-                double from = reach * stage * 0.15;
-                double to = reach * radiusFactor[stage];
-                g2.fill(new Rectangle2D.Double(from, -widths[stage] / 2, to - from, widths[stage]));
+                double from = Math.min(clippedReach, reach * stage * 0.15);
+                double to = Math.min(clippedReach, reach * radiusFactor[stage]);
+                if (to > from) {
+                    g2.fill(new Rectangle2D.Double(from, -widths[stage] / 2, to - from, widths[stage]));
+                }
                 g2.setTransform(saved);
                 break;
             }
-            default: {     // ARC
+            default: {     // ARC (bị tường chắn)
                 double r = reach * radiusFactor[stage] * scale;
+                double sweepRad = Math.toRadians(arcDegrees);
+                Shape wallClip = WallRayHelper.createWallClipFan(
+                        worldCenter.getX(), worldCenter.getY(), r,
+                        owner.getLockedAngleRad() - sweepRad / 2.0, sweepRad);
+                if (wallClip != null) g2.clip(wallClip);
                 g2.setStroke(new BasicStroke((float) (widths[stage] * scale),
                         BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
                 g2.draw(new Arc2D.Double(cx - r, cy - r, 2 * r, 2 * r, startDeg, arcDegrees, Arc2D.OPEN));
