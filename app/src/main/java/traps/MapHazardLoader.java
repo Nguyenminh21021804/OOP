@@ -18,6 +18,8 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.Transparency;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
@@ -1126,9 +1128,27 @@ public final class MapHazardLoader {
         }
 
         if (img != null) {
+            img = toCompatibleImage(img);
             IMAGE_CACHE.put(path, img);
         }
         return img;
+    }
+
+    private static BufferedImage toCompatibleImage(BufferedImage src) {
+        if (src == null) return null;
+        try {
+            if (GraphicsEnvironment.isHeadless()) return src;
+            var gc = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .getDefaultScreenDevice().getDefaultConfiguration();
+            if (src.getColorModel().equals(gc.getColorModel())) return src;
+            BufferedImage compat = gc.createCompatibleImage(src.getWidth(), src.getHeight(), Transparency.TRANSLUCENT);
+            Graphics2D g2 = compat.createGraphics();
+            g2.drawImage(src, 0, 0, null);
+            g2.dispose();
+            return compat;
+        } catch (Throwable ignored) {
+            return src;
+        }
     }
 
     private static InputStream openResource(String path) {

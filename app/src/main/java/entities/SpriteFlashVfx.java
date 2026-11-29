@@ -5,6 +5,7 @@ import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
 
 import javax.imageio.ImageIO;
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -51,6 +52,11 @@ public final class SpriteFlashVfx {
     private Color burstColor;
     private BufferedImage snapshot;           // frame cuối của quái lúc chết
     private double boxX, boxY, boxW, boxH;    // hộp thực thể lúc chết (quái đã bị gỡ khỏi màn chơi)
+    private double[] pOffX, pOffY, pVx, pVy;
+    private Color[] pColors;
+    private int pCount;
+    private int pDrawW, pDrawH;
+    private final Point2D.Double burstOriginPt = new Point2D.Double();
     private static final long BURST_MS = 500;
     private static final double BURST_GRAVITY = 220;   // px/s^2
 
@@ -106,8 +112,64 @@ public final class SpriteFlashVfx {
         vfx.boxW = owner.getWidth();
         vfx.boxH = owner.getHeight();
         if (vfx.snapshot != null) {
-            ACTIVE.add(vfx);
+            vfx.prepareBurstParticles();
+            if (vfx.pCount > 0) {
+                ACTIVE.add(vfx);
+            }
         }
+    }
+
+    private void prepareBurstParticles() {
+        int iw = snapshot.getWidth();
+        int ih = snapshot.getHeight();
+        if (iw <= 0 || ih <= 0) {
+            pCount = 0;
+            snapshot = null;
+            return;
+        }
+        int step = (Math.max(iw, ih) > 36) ? 2 : 1;
+        double sx = boxW / iw;
+        double sy = boxH / ih;
+        pDrawW = Math.max(1, (int) Math.round(sx * step));
+        pDrawH = Math.max(1, (int) Math.round(sy * step));
+
+        int estCols = (iw + step - 1) / step;
+        int estRows = (ih + step - 1) / step;
+        int maxCount = estCols * estRows;
+        double[] offX = new double[maxCount];
+        double[] offY = new double[maxCount];
+        double[] vxArr = new double[maxCount];
+        double[] vyArr = new double[maxCount];
+        Color[] cols = new Color[maxCount];
+        Map<Integer, Color> colorPool = new HashMap<>();
+
+        int n = 0;
+        for (int py = 0; py < ih; py += step) {
+            for (int px = 0; px < iw; px += step) {
+                int argb = snapshot.getRGB(px, py);
+                if ((argb >>> 24) == 0) {
+                    continue;
+                }
+                offX[n] = (px + 0.5) * sx;
+                offY[n] = (py + 0.5) * sy;
+                vxArr[n] = (px - iw / 2.0) * 6 + (hash01(px, py, 1) - 0.5) * 30;
+                vyArr[n] = -30 - hash01(px, py, 2) * 50;
+                if ((px + py) % 4 == 0 && burstColor != null) {
+                    cols[n] = burstColor;
+                } else {
+                    cols[n] = colorPool.computeIfAbsent(argb, k -> new Color(k, true));
+                }
+                n++;
+            }
+        }
+
+        pCount = n;
+        pOffX = java.util.Arrays.copyOf(offX, n);
+        pOffY = java.util.Arrays.copyOf(offY, n);
+        pVx = java.util.Arrays.copyOf(vxArr, n);
+        pVy = java.util.Arrays.copyOf(vyArr, n);
+        pColors = java.util.Arrays.copyOf(cols, n);
+        snapshot = null;
     }
 
     private void drawBurst(Graphics2D g) {
@@ -116,40 +178,46 @@ public final class SpriteFlashVfx {
             finished = true;
             return;
         }
+        if (pCount <= 0 || Game.world().camera() == null) {
+            return;
+        }
 
-        Point2D origin = Game.world().camera().getViewportLocation(new Point2D.Double(boxX, boxY));
+        burstOriginPt.setLocation(boxX, boxY);
+        Point2D origin = Game.world().camera().getViewportLocation(burstOriginPt);
+        double ox = origin.getX();
+        double oy = origin.getY();
         double t = elapsed / 1000.0;
         double life = durationMs / 1000.0;
-        int fade = (int) (255 * Math.min(1.0, (life - t) / (life * 0.4)));   // mờ dần ở 40% cuối
-        int iw = snapshot.getWidth();
-        int ih = snapshot.getHeight();
-        double sx = boxW / iw;
-        double sy = boxH / ih;
+        double alphaFactor = Math.max(0.0, Math.min(1.0, (life - t) / (life * 0.4)));   // mờ dần ở 40% cuối
+        if (alphaFactor <= 0.01) {
+            return;
+        }
+        double halfGravityT2 = 0.5 * BURST_GRAVITY * t * t;
+        boolean whiteFlash = (t < 0.1);
 
         Graphics2D g2 = (Graphics2D) g.create();
         try {
-            for (int py = 0; py < ih; py++) {
-                for (int px = 0; px < iw; px++) {
-                    int argb = snapshot.getRGB(px, py);
-                    if ((argb >>> 24) == 0) {
-                        continue;
+            if (alphaFactor < 0.999) {
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) alphaFactor));
+            }
+            if (whiteFlash) {
+                g2.setColor(Color.WHITE);
+                for (int i = 0; i < pCount; i++) {
+                    int x = (int) Math.round(ox + pOffX[i] + pVx[i] * t);
+                    int y = (int) Math.round(oy + pOffY[i] + pVy[i] * t + halfGravityT2);
+                    g2.fillRect(x, y, pDrawW, pDrawH);
+                }
+            } else {
+                Color lastColor = null;
+                for (int i = 0; i < pCount; i++) {
+                    Color c = pColors[i];
+                    if (c != lastColor) {
+                        g2.setColor(c);
+                        lastColor = c;
                     }
-                    // Mỗi pixel có vận tốc riêng cố định theo toạ độ (không dùng random để khỏi nhấp nháy)
-                    double vx = (px - iw / 2.0) * 6 + (hash01(px, py, 1) - 0.5) * 30;
-                    double vy = -30 - hash01(px, py, 2) * 50;
-                    double x = origin.getX() + (px + 0.5) * sx + vx * t;
-                    double y = origin.getY() + (py + 0.5) * sy + vy * t + 0.5 * BURST_GRAVITY * t * t;
-
-                    Color c;
-                    if (t < 0.1) {
-                        c = Color.WHITE;                       // lóe trắng lúc bị kết liễu
-                    } else if ((px + py) % 4 == 0) {
-                        c = burstColor;                        // vài hạt mang màu phe
-                    } else {
-                        c = new Color(argb, true);             // còn lại giữ màu gốc của sprite
-                    }
-                    g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.min(fade, c.getAlpha())));
-                    g2.fill(new Rectangle2D.Double(Math.round(x), Math.round(y), sx, sy));
+                    int x = (int) Math.round(ox + pOffX[i] + pVx[i] * t);
+                    int y = (int) Math.round(oy + pOffY[i] + pVy[i] * t + halfGravityT2);
+                    g2.fillRect(x, y, pDrawW, pDrawH);
                 }
             }
         } finally {

@@ -49,6 +49,9 @@ import java.util.Set;
 @CombatInfo(hitpoints = 6)
 public class Player extends Creature implements IUpdateable, IRenderable {
 
+    private static final Color AIM_BRACKET_COLOR = new Color(255, 75, 75, 225);
+    private static final BasicStroke AIM_BRACKET_STROKE = new BasicStroke(1.2f);
+
     public enum State {
         SPAWN, IDLE, RUN, DASH, HURT, FALL, DIE
     }
@@ -498,8 +501,8 @@ public class Player extends Creature implements IUpdateable, IRenderable {
         int c = (int) Math.round(corner);
 
         Graphics2D g2 = (Graphics2D) g.create();
-        g2.setColor(new Color(255, 75, 75, 225));
-        g2.setStroke(new BasicStroke(1.2f));
+        g2.setColor(AIM_BRACKET_COLOR);
+        g2.setStroke(AIM_BRACKET_STROKE);
         // 4 góc khung khóa mục tiêu
         g2.drawLine(x1, y1, x1 + c, y1);
         g2.drawLine(x1, y1, x1, y1 + c);

@@ -38,6 +38,9 @@ public class SkillEffectEntity extends Entity implements IUpdateable, IRenderabl
         ROCKFALL_ZONE
     }
 
+    private static final BasicStroke STROKE_1_5 = new BasicStroke(1.5f);
+    private static final BasicStroke STROKE_2_0 = new BasicStroke(2.0f);
+
     private static BufferedImage boulderRockSprite;
     private static BufferedImage[] earthSpikeFrames;
     private static BufferedImage[] whirlpoolFrames;
@@ -472,7 +475,7 @@ public class SkillEffectEntity extends Entity implements IUpdateable, IRenderabl
                 g2.setColor(new Color(255, 220, 50, alpha / 4));
                 g2.fillOval(ix - r, iy - r, r * 2, r * 2);
                 g2.setColor(new Color(255, 200, 40, alpha));
-                g2.setStroke(new BasicStroke(2.0f));
+                g2.setStroke(STROKE_2_0);
                 g2.drawOval(ix - r, iy - r, r * 2, r * 2);
             } else {
                 // Giai đoạn rơi: chỉ vẽ sprite đá, không có vòng hitbox
@@ -503,7 +506,7 @@ public class SkillEffectEntity extends Entity implements IUpdateable, IRenderabl
             if (wallClip != null) g2.clip(wallClip);
             // Chỉ vẽ viền mỏng để không che khuất hitbox của từng viên đá
             g2.setColor(new Color(220, 165, 95, 80));
-            g2.setStroke(new BasicStroke(1.5f));
+            g2.setStroke(STROKE_1_5);
             g2.drawOval(vx, vy, drawW, drawH);
         } else if (type == SkillType.BOULDER_TOSS) {
             // Vẽ cục đá tròn xoay tròn bay thẳng

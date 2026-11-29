@@ -4,6 +4,7 @@ import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
 import de.gurkenlabs.litiengine.entities.Entity;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
+import de.gurkenlabs.litiengine.environment.Environment;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
 import entities.Enemy;
@@ -11,14 +12,26 @@ import player.Player;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 
 public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable {
+
+    private static final Color DEBUG_DANGER_COLOR = new Color(255, 65, 50, 230);
+    private static final Color DEBUG_SAFE_COLOR = new Color(150, 150, 165, 160);
+
+    // Cache danh sách Enemy còn sống theo từng tick để 65+ bẫy trong phòng không quét lại getCombatEntities()
+    private static final List<Enemy> TICK_ENEMIES = new ArrayList<>(32);
+    private static Environment cachedEnemyEnv = null;
+    private static long cachedEnemyTick = Long.MIN_VALUE;
+    private static long cachedEnemyWallMs = Long.MIN_VALUE;
 
     public enum TrapKind {
         SPIKE_CYCLE,
@@ -44,6 +57,12 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
     private final boolean flipH;
     private final boolean flipV;
     private final double rotationDeg;
+    private final boolean simpleAxisAligned;
+    private final Shape cachedDamageShape;
+    private final Rectangle2D cachedDamageBounds;
+    private final double damageCenterX;
+    private final double damageCenterY;
+    private final Point2D.Double renderAnchorPt = new Point2D.Double();
     private final int damage;
     private final long phaseOffsetMs;
     private final long startTimeMs;
@@ -147,6 +166,12 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
             this.totalAnimDurationMs = 2600L;
         }
 
+        this.simpleAxisAligned = !flipH && !flipV && Math.abs(rotationDeg) <= 0.01;
+        this.cachedDamageShape = computeDamageShape();
+        this.cachedDamageBounds = this.cachedDamageShape.getBounds2D();
+        this.damageCenterX = this.cachedDamageBounds.getCenterX();
+        this.damageCenterY = this.cachedDamageBounds.getCenterY();
+
         this.setRenderType(RenderType.SURFACE);
         this.setLocation(anchorX, anchorAtBottom ? (anchorY - this.worldH) : anchorY);
         this.setWidth(worldW);
@@ -234,30 +259,50 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
             currentFrameIdx = 0;
         }
 
-        if (currentlyDangerous && player != null && !player.isDead() && !player.isUntouchableByTrap()) {
+        if (!currentlyDangerous) {
+            return;
+        }
+
+        if (player != null && !player.isDead() && !player.isUntouchableByTrap()) {
             Rectangle2D foot = player.getHitbox().getFootBox();
-            if (foot != null) {
-                Shape dmgShape = getDamageShape();
-                if (dmgShape.intersects(foot)) {
-                    Rectangle2D bounds = dmgShape.getBounds2D();
-                    player.hitByTrap(damage, bounds.getCenterX(), bounds.getCenterY());
-                }
+            if (foot != null && cachedDamageBounds.intersects(foot)
+                    && (simpleAxisAligned || cachedDamageShape.intersects(foot))) {
+                player.hitByTrap(damage, damageCenterX, damageCenterY);
             }
         }
 
         // Quái và Boss bước vào bẫy đang kích hoạt sẽ bị bật ra ngoài nhưng không mất máu
-        if (currentlyDangerous && Game.world().environment() != null) {
-            Shape dmgShape = getDamageShape();
-            Rectangle2D bounds = dmgShape.getBounds2D();
-            for (ICombatEntity entity : Game.world().environment().getCombatEntities()) {
-                if (entity instanceof Enemy enemy && !enemy.isDead()) {
-                    Rectangle2D foot = enemy.getFootBox();
-                    if (foot != null && dmgShape.intersects(foot)) {
-                        enemy.bounceOutOfTrap(bounds.getCenterX(), bounds.getCenterY());
-                    }
+        Environment env = Game.world().environment();
+        if (env != null) {
+            List<Enemy> enemies = getLivingEnemiesForTick(env);
+            for (int i = 0, n = enemies.size(); i < n; i++) {
+                Enemy enemy = enemies.get(i);
+                if (enemy.isDead()) continue;
+                Rectangle2D foot = enemy.getFootBox();
+                if (foot != null && cachedDamageBounds.intersects(foot)
+                        && (simpleAxisAligned || cachedDamageShape.intersects(foot))) {
+                    enemy.bounceOutOfTrap(damageCenterX, damageCenterY);
                 }
             }
         }
+    }
+
+    private static List<Enemy> getLivingEnemiesForTick(Environment env) {
+        long tick = (Game.loop() != null) ? Game.loop().getTicks() : -1L;
+        long nowMs = System.currentTimeMillis();
+        if (tick > 0 && env == cachedEnemyEnv && tick == cachedEnemyTick && (nowMs - cachedEnemyWallMs) < 16L) {
+            return TICK_ENEMIES;
+        }
+        TICK_ENEMIES.clear();
+        for (ICombatEntity entity : env.getCombatEntities()) {
+            if (entity instanceof Enemy enemy && !enemy.isDead()) {
+                TICK_ENEMIES.add(enemy);
+            }
+        }
+        cachedEnemyEnv = env;
+        cachedEnemyTick = tick;
+        cachedEnemyWallMs = nowMs;
+        return TICK_ENEMIES;
     }
 
     private AffineTransform buildTransform(double txX, double txY) {
@@ -270,7 +315,7 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
         return tx;
     }
 
-    public Shape getDamageShape() {
+    private Shape computeDamageShape() {
         double padX = worldW * 0.14;
         double padY = worldH * 0.14;
         double bw = Math.max(4.0, worldW - padX * 2.0);
@@ -279,42 +324,73 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
         return buildTransform(anchorX, anchorY).createTransformedShape(local);
     }
 
+    public Shape getDamageShape() {
+        return cachedDamageShape;
+    }
+
     public Rectangle2D getDamageBox() {
-        return getDamageShape().getBounds2D();
+        return cachedDamageBounds;
     }
 
     @Override
     public void render(Graphics2D g) {
         if (Game.world().camera() == null) return;
 
-        Point2D vpAnchor = Game.world().camera().getViewportLocation(new Point2D.Double(anchorX, anchorY));
+        renderAnchorPt.setLocation(anchorX, anchorY);
+        Point2D vpAnchor = Game.world().camera().getViewportLocation(renderAnchorPt);
+        double vpX = vpAnchor.getX();
+        double vpY = vpAnchor.getY();
+
+        Rectangle clip = g.getClipBounds();
+        if (clip != null) {
+            double maxDim = Math.max(worldW, worldH) * 1.5;
+            if (vpX + maxDim < clip.x || vpX - maxDim > clip.x + clip.width
+                    || vpY + maxDim < clip.y || vpY - maxDim > clip.y + clip.height) {
+                return;
+            }
+        }
 
         if (renderSprite && frames.length > 0 && frames[currentFrameIdx] != null) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g2.transform(buildTransform(vpAnchor.getX(), vpAnchor.getY()));
-            if (flipH || flipV) {
-                g2.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+            if (simpleAxisAligned) {
+                int dx = (int) Math.round(vpX);
+                int dy = (int) Math.round(anchorAtBottom ? (vpY - worldH) : vpY);
+                int dw = (int) Math.round(worldW);
+                int dh = (int) Math.round(worldH);
+                Object oldInterp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+                if (oldInterp != RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR) {
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                }
+                g.drawImage(frames[currentFrameIdx], dx, dy, dw, dh, null);
+                if (oldInterp != null && oldInterp != RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR) {
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldInterp);
+                }
+            } else {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                g2.transform(buildTransform(vpX, vpY));
+                if (flipH || flipV) {
+                    g2.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+                }
+                g2.drawImage(
+                        frames[currentFrameIdx],
+                        (int) Math.round(-worldW / 2.0),
+                        (int) Math.round(-worldH / 2.0),
+                        (int) Math.round(worldW),
+                        (int) Math.round(worldH),
+                        null
+                );
+                g2.dispose();
             }
-            g2.drawImage(
-                    frames[currentFrameIdx],
-                    (int) Math.round(-worldW / 2.0),
-                    (int) Math.round(-worldH / 2.0),
-                    (int) Math.round(worldW),
-                    (int) Math.round(worldH),
-                    null
-            );
-            g2.dispose();
         }
 
         if (Game.config().debug().renderCollisionBoxes()) {
             Graphics2D dg = (Graphics2D) g.create();
-            dg.setColor(currentlyDangerous ? new Color(255, 65, 50, 230) : new Color(150, 150, 165, 160));
+            dg.setColor(currentlyDangerous ? DEBUG_DANGER_COLOR : DEBUG_SAFE_COLOR);
             double padX = worldW * 0.14;
             double padY = worldH * 0.14;
             double bw = Math.max(4.0, worldW - padX * 2.0);
             double bh = Math.max(4.0, worldH - padY * 2.0);
-            dg.transform(buildTransform(vpAnchor.getX(), vpAnchor.getY()));
+            dg.transform(buildTransform(vpX, vpY));
             dg.drawRect(
                     (int) Math.round(-bw / 2.0),
                     (int) Math.round(-bh / 2.0),

@@ -1751,12 +1751,7 @@ public class PlayScreen extends GameScreen implements IUpdateable {
         g.setColor(new Color(0, 0, 0, 130));
         g.fillRect(0, 0, screenW, (int) Math.ceil(v.h));
 
-        Font loseFont;
-        try {
-            loseFont = Resources.fonts().get("font/DungeonFont.ttf").deriveFont((float) (84 * k));
-        } catch (Exception e) {
-            loseFont = new Font("Monospaced", Font.BOLD, (int) Math.max(36, 72 * k));
-        }
+        Font loseFont = deriveUiFont(Font.BOLD, Math.max(36, 56 * k));
 
         g.setFont(loseFont);
         FontMetrics fm = g.getFontMetrics();
@@ -1769,8 +1764,8 @@ public class PlayScreen extends GameScreen implements IUpdateable {
         g.setColor(new Color(235, 50, 50));
         g.drawString(msg, tx, centerY);
 
-        g.setFont(new Font("Monospaced", Font.BOLD, (int) Math.max(12, 16 * k)));
-        String subMsg = "An [R] de hoi sinh  |  An [ESC] de ve Menu";
+        g.setFont(deriveUiFont(Font.BOLD, Math.max(12, 16 * k)));
+        String subMsg = "Nhan [R] de hoi sinh  |  Nhan [ESC] de ve Menu";
         int subX = (screenW - g.getFontMetrics().stringWidth(subMsg)) / 2;
         g.setColor(new Color(230, 210, 170));
         g.drawString(subMsg, subX, centerY + (int) Math.round(45 * k));

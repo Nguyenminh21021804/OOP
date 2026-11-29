@@ -34,6 +34,10 @@ final class RoyalHudRenderer {
     private static final Color MANA_HI = new Color(120, 202, 255);
     private static final Color MANA_LO = new Color(24, 68, 152);
 
+    private static Font cachedUiSource;
+    private static int cachedBarTenthPx = -1;
+    private static Font cachedBarFont;
+
     private static final String[] HEART_PATTERN = {
         ".OO...OO.",
         "ORRO.ORRO",
@@ -112,10 +116,16 @@ final class RoyalHudRenderer {
         g.fillRect(panelX + studPad, baseY + panelH - studPad - stud, stud, stud);
         g.fillRect(panelX + panelW - studPad - stud, baseY + panelH - studPad - stud, stud, stud);
 
-        Font barFont = (uiFont != null)
-                ? uiFont.deriveFont(Font.BOLD, (float) Math.max(11, 13 * k))
-                : new Font("Monospaced", Font.BOLD, (int) Math.max(11, 12 * k));
-        g.setFont(barFont);
+        float targetPt = (uiFont != null) ? (float) Math.max(11, 13 * k) : (float) Math.max(11, 12 * k);
+        int tenthPx = Math.round(targetPt * 10.0f);
+        if (cachedBarFont == null || cachedUiSource != uiFont || cachedBarTenthPx != tenthPx) {
+            cachedUiSource = uiFont;
+            cachedBarTenthPx = tenthPx;
+            cachedBarFont = (uiFont != null)
+                    ? uiFont.deriveFont(Font.BOLD, tenthPx / 10.0f)
+                    : new Font("Monospaced", Font.BOLD, Math.round(tenthPx / 10.0f));
+        }
+        g.setFont(cachedBarFont);
 
         int barX = baseX + (int) Math.round(28 * k);
         int barW = panelX + panelW - barX - (int) Math.round(10 * k);

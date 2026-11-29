@@ -19,5 +19,12 @@ java {
 
 application {
     mainClass = project.findProperty('mainClass') ?: 'App'
-    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+    applicationDefaultJvmArgs = [
+        '--enable-native-access=ALL-UNNAMED',
+        '-XX:+UseG1GC',
+        '-XX:MaxGCPauseMillis=10',
+        '-Xms128m',
+        '-Xmx512m',
+        '-Dsun.awt.noerasebackground=true'
+    ]
 }

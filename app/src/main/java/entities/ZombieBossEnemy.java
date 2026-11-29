@@ -33,6 +33,11 @@ import java.util.Set;
 @AnimationInfo(spritePrefix = {"big_zombie"})
 public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
+    private static final BasicStroke STROKE_2 = new BasicStroke(2f);
+    private static final Font FONT_MONO_11 = new Font("Monospaced", Font.BOLD, 11);
+    private static final Font FONT_MONO_13 = new Font("Monospaced", Font.BOLD, 13);
+    private static final Font FONT_MONO_14 = new Font("Monospaced", Font.BOLD, 14);
+
     public enum BossActionState {
         CHASE,
         CASTING,
@@ -691,7 +696,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         int cy = (int) Math.round(viewCenter.getY());
 
         if (bossState == BossActionState.PHASE_TRANSITION) {
-            g.setFont(new Font("Monospaced", Font.BOLD, 14));
+            g.setFont(FONT_MONO_14);
             g.setColor(new Color(80, 240, 180));
             g.drawString("🌪 ENRAGED TITAN! PHASE 2 🌪", cx - 95, cy - 42);
         }
@@ -710,7 +715,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         g.fillRect(barX - 10, barY - 22, barW + 20, barH + 30);
 
         g.setColor(new Color(80, 220, 180));
-        g.setStroke(new BasicStroke(2f));
+        g.setStroke(STROKE_2);
         g.drawRect(barX, barY, barW, barH);
 
         double hpRatio = Math.max(0, (double) getHitPoints().getValue() / getHitPoints().getMax());
@@ -723,14 +728,14 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         g.setColor(new Color(255, 255, 255, 180));
         g.drawLine(barX + barW / 2, barY, barX + barW / 2, barY + barH);
 
-        g.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g.setFont(FONT_MONO_13);
         g.setColor(Color.WHITE);
         String title = (playerControlled ? "👑 BẠN: " : "") + "ELEMENTAL TITAN ZOMBIE "
                 + (currentPhase == 1 ? "[PHASE 1]" : "[ENRAGED PHASE 2]");
         g.drawString(title, barX + 5, barY - 6);
 
         String hpText = getHitPoints().getValue() + " / " + getHitPoints().getMax() + " HP";
-        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setFont(FONT_MONO_11);
         g.drawString(hpText, barX + barW - 105, barY - 6);
     }
 }

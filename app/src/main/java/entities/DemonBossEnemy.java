@@ -49,6 +49,13 @@ import java.util.Set;
 @AnimationInfo(spritePrefix = {"big_demon"})
 public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
+    private static final BasicStroke STROKE_2 = new BasicStroke(2f);
+    private static final BasicStroke STROKE_3 = new BasicStroke(3f);
+    private static final BasicStroke STROKE_ROUND_2 = new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    private static final Font FONT_MONO_11 = new Font("Monospaced", Font.BOLD, 11);
+    private static final Font FONT_MONO_13 = new Font("Monospaced", Font.BOLD, 13);
+    private static final Font FONT_MONO_14 = new Font("Monospaced", Font.BOLD, 14);
+
     public enum BossActionState {
         CHASE,              // Đang di chuyển tìm góc tiếp cận mục tiêu
         TELEGRAPH,          // Khựng lại báo hiệu trước khi ra chiêu (Telegraph)
@@ -1066,7 +1073,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
                 // Viền vàng sắc nét
                 int strokeAlpha = (int) (180 + 75 * progress);
                 g2.setColor(new Color(255, 215, 0, strokeAlpha));
-                g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setStroke(STROKE_ROUND_2);
                 g2.draw(hitRect);
 
                 g2.dispose();
@@ -1075,7 +1082,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             // Vòng cảnh báo cho các chiêu khác của AI (như Phun Lửa)
             long pulse = (Game.time().sinceGameStart() / 80) % 2;
             g.setColor(pulse == 0 ? new Color(255, 30, 30, 210) : new Color(255, 140, 0, 160));
-            g.setStroke(new BasicStroke(3f));
+            g.setStroke(STROKE_3);
 
             Point2D warnPos = (target == null)
                 ? viewCenter
@@ -1085,7 +1092,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             int r = 30;
 
             g.drawOval(wx - r, wy - r / 2, r * 2, r);
-            g.setFont(new Font("Monospaced", Font.BOLD, 13));
+            g.setFont(FONT_MONO_13);
             g.drawString("⚠ DANGER!", wx - 32, wy - r / 2 - 8);
         }
 
@@ -1130,7 +1137,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
                 // Viền vàng cam sắc nét của tam giác cung tròn
                 g2.setColor(new Color(255, 210, 60, (int) (160 + 95 * progress)));
-                g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setStroke(STROKE_ROUND_2);
                 g2.draw(biteSector);
 
                 g2.dispose();
@@ -1139,11 +1146,11 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
         // 3. Vẽ hiệu ứng [BONK / STUNNED] khi đâm đầu vào tường
         if (bossState == BossActionState.BONK_STUNNED) {
-            g.setFont(new Font("Monospaced", Font.BOLD, 13));
+            g.setFont(FONT_MONO_13);
             g.setColor(Color.YELLOW);
             g.drawString("⭐ BONK! STUNNED! ⭐", cx - 65, cy - 40);
         } else if (bossState == BossActionState.PHASE_TRANSITION) {
-            g.setFont(new Font("Monospaced", Font.BOLD, 14));
+            g.setFont(FONT_MONO_14);
             g.setColor(Color.RED);
             g.drawString("🔥 ENRAGED! PHASE 2 🔥", cx - 75, cy - 40);
         }
@@ -1166,7 +1173,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
 
         // Viền vàng kim sang trọng
         g.setColor(new Color(212, 175, 55));
-        g.setStroke(new BasicStroke(2f));
+        g.setStroke(STROKE_2);
         g.drawRect(barX, barY, barW, barH);
 
         // Máu hiện tại
@@ -1183,13 +1190,13 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         g.drawLine(barX + barW / 2, barY, barX + barW / 2, barY + barH);
 
         // Tên Boss và thông số
-        g.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g.setFont(FONT_MONO_13);
         g.setColor(Color.WHITE);
         String title = (playerControlled ? "👑 BẠN: " : "") + "DEMON LORD GERALD " + (currentPhase == 1 ? "[PHASE 1]" : "[ENRAGED PHASE 2]");
         g.drawString(title, barX + 5, barY - 6);
 
         String hpText = getCurrentHealth() + " / " + getMaxHealth() + " HP";
-        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setFont(FONT_MONO_11);
         g.drawString(hpText, barX + barW - 105, barY - 6);
     }
 
