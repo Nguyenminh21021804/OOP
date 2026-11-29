@@ -3,6 +3,7 @@ package screens;
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.gui.screens.GameScreen;
 import de.gurkenlabs.litiengine.resources.Resources;
+import player.PlayerSkin;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -213,7 +214,7 @@ public class CharacterSelectScreen extends GameScreen {
         double py = v.offsetY + PANEL_Y * k;
 
         // Nut chuyen tuong ben trai
-        double arrowY = py + 236 * k;
+        double arrowY = py + 174 * k;
         setBtn(prevHeroBtn, px + 34 * k, arrowY, k);
         setBtn(nextHeroBtn, px + 290 * k, arrowY, k);
 
@@ -301,33 +302,33 @@ public class CharacterSelectScreen extends GameScreen {
 
         // 4. Cot trai: HERO PREVIEW
         int leftCenterX = (int) Math.round(px + 185 * v.k);
-        int headerY = (int) Math.round(py + 38 * v.k);
+        int headerY = (int) Math.round(py + 34 * v.k);
         g.setFont(sectionFont);
         drawCenteredText(g, "CHOOSE HERO", leftCenterX, headerY, SECTION_GOLD, sh);
 
         // Khung be dung nhan vat
-        int pedW = (int) Math.round(176 * v.k);
-        int pedH = (int) Math.round(160 * v.k);
+        int pedW = (int) Math.round(164 * v.k);
+        int pedH = (int) Math.round(118 * v.k);
         int pedX = leftCenterX - pedW / 2;
-        int pedY = (int) Math.round(py + 58 * v.k);
+        int pedY = (int) Math.round(py + 46 * v.k);
         g.setColor(PEDESTAL_BG);
         g.fillRect(pedX, pedY, pedW, pedH);
         g.setColor(BORDER_INNER);
         g.drawRect(pedX, pedY, pedW, pedH);
 
         // Bong chan nhan vat
-        int ovalW = (int) Math.round(76 * v.k);
-        int ovalH = (int) Math.round(18 * v.k);
+        int ovalW = (int) Math.round(68 * v.k);
+        int ovalH = (int) Math.round(14 * v.k);
         g.setColor(new Color(0, 0, 0, 120));
-        g.fillOval(leftCenterX - ovalW / 2, pedY + pedH - (int) Math.round(30 * v.k), ovalW, ovalH);
+        g.fillOval(leftCenterX - ovalW / 2, pedY + pedH - (int) Math.round(24 * v.k), ovalW, ovalH);
 
         // Ve sprite nhan vat co animation 4 frame
         BufferedImage[] frames = heroFrames[selectedHero];
         if (frames != null) {
             int frameIdx = (int) ((Game.time().now() / FRAME_MS) % HERO_FRAMES);
             BufferedImage frame = frames[frameIdx];
-            drawSpriteFit(g, frame, pedX + (int) Math.round(24 * v.k), pedY + (int) Math.round(18 * v.k),
-                    pedW - (int) Math.round(48 * v.k), pedH - (int) Math.round(38 * v.k));
+            drawSpriteFit(g, frame, pedX + (int) Math.round(20 * v.k), pedY + (int) Math.round(12 * v.k),
+                    pedW - (int) Math.round(40 * v.k), pedH - (int) Math.round(28 * v.k));
         } else {
             g.setFont(smallFont);
             drawCenteredText(g, HEROES[selectedHero][0] + ".png", leftCenterX, pedY + pedH / 2, TEXT_SUB, sh);
@@ -336,17 +337,17 @@ public class CharacterSelectScreen extends GameScreen {
         // Ten nhan vat giua 2 nut < >
         g.setFont(nameFont);
         FontMetrics nfm = g.getFontMetrics();
-        int nameY = (int) Math.round(py + 236 * v.k)
+        int nameY = (int) Math.round(py + 174 * v.k)
                 + ((int) Math.round(ARROW_H * v.k) - (nfm.getAscent() + nfm.getDescent())) / 2
                 + nfm.getAscent();
         drawCenteredText(g, HEROES[selectedHero][1], leftCenterX, nameY, TEXT_MAIN, sh);
 
         // 4 cham chi bao nhan vat dang chon
-        int dotSize = Math.max(6, (int) Math.round(10 * v.k));
-        int dotGap = Math.max(6, (int) Math.round(10 * v.k));
+        int dotSize = Math.max(6, (int) Math.round(9 * v.k));
+        int dotGap = Math.max(6, (int) Math.round(9 * v.k));
         int dotsTotalW = HEROES.length * dotSize + (HEROES.length - 1) * dotGap;
         int dotStartX = leftCenterX - dotsTotalW / 2;
-        int dotY = (int) Math.round(py + 296 * v.k);
+        int dotY = (int) Math.round(py + 226 * v.k);
         for (int i = 0; i < HEROES.length; i++) {
             int dx = dotStartX + i * (dotSize + dotGap);
             g.setColor(i == selectedHero ? TITLE_GOLD : DOT_IDLE);
@@ -354,6 +355,9 @@ public class CharacterSelectScreen extends GameScreen {
             g.setColor(BORDER_OUTER);
             g.drawRect(dx, dotY, dotSize, dotSize);
         }
+
+        // Bang thong so cua nhan vat (HP, Armor, Mana)
+        drawHeroStatsCard(g, px, py, v.k, sh);
 
         // 5. Cot phai: Tieu de WEAPONS
         int rightCenterX = (int) Math.round(px + 595 * v.k);
@@ -431,6 +435,56 @@ public class CharacterSelectScreen extends GameScreen {
         if (oldInterp != null) {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldInterp);
         }
+    }
+
+    private void drawHeroStatsCard(Graphics2D g, int px, int py, double k, int sh) {
+        PlayerSkin[] skins = PlayerSkin.values();
+        PlayerSkin skin = skins[Math.min(selectedHero, skins.length - 1)];
+
+        int cardX = (int) Math.round(px + 24 * k);
+        int cardY = (int) Math.round(py + 246 * k);
+        int cardW = (int) Math.round(322 * k);
+        int cardH = (int) Math.round(64 * k);
+
+        g.setColor(PEDESTAL_BG);
+        g.fillRect(cardX, cardY, cardW, cardH);
+        g.setColor(BORDER_OUTER);
+        g.drawRect(cardX, cardY, cardW, cardH);
+        g.setColor(BORDER_INNER);
+        g.drawRect(cardX + 1, cardY + 1, cardW - 2, cardH - 2);
+
+        g.setFont(badgeFont);
+        int roleY = cardY + (int) Math.round(21 * k);
+        drawCenteredText(g, "Class: " + skin.getRoleLabel(), cardX + cardW / 2, roleY, SECTION_GOLD, sh);
+
+        int divY = cardY + (int) Math.round(28 * k);
+        g.setColor(DIVIDER_COLOR);
+        g.fillRect(cardX + (int) Math.round(14 * k), divY, cardW - (int) Math.round(28 * k), Math.max(1, (int) Math.round(k)));
+
+        int colW = cardW / 3;
+        int iconSize = Math.max(12, (int) Math.round(16 * k));
+        int statBaselineY = cardY + (int) Math.round(51 * k);
+        drawStatBadge(g, cardX, colW, statBaselineY, iconSize, k, sh,
+                RoyalHudRenderer.HEART_ICON, "HP " + skin.getMaxHp(), new Color(255, 118, 128));
+        drawStatBadge(g, cardX + colW, colW, statBaselineY, iconSize, k, sh,
+                RoyalHudRenderer.SHIELD_ICON, "ARM " + skin.getMaxArmor(), new Color(160, 210, 245));
+        drawStatBadge(g, cardX + colW * 2, colW, statBaselineY, iconSize, k, sh,
+                RoyalHudRenderer.MANA_ICON, "MP " + skin.getMaxMana(), new Color(110, 198, 255));
+    }
+
+    private void drawStatBadge(Graphics2D g, int colX, int colW, int baseY, int iconSize, double k, int sh,
+                               BufferedImage icon, String text, Color textColor) {
+        g.setFont(badgeFont);
+        FontMetrics fm = g.getFontMetrics();
+        int gap = Math.max(4, (int) Math.round(5 * k));
+        int totalW = iconSize + gap + fm.stringWidth(text);
+        int startX = colX + (colW - totalW) / 2;
+        int iconY = baseY - (fm.getAscent() + iconSize) / 2;
+
+        if (icon != null) {
+            g.drawImage(icon, startX, iconY, iconSize, iconSize, null);
+        }
+        drawText(g, text, startX + iconSize + gap, baseY, textColor, sh);
     }
 
     private void drawSpriteFit(Graphics2D g, BufferedImage img, int boxX, int boxY, int boxW, int boxH) {

@@ -2,7 +2,7 @@ package entities.ranged;
 
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
-import de.gurkenlabs.litiengine.entities.Creature;
+import de.gurkenlabs.litiengine.entities.Entity;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.ImageRenderer;
@@ -19,10 +19,11 @@ import java.util.function.Consumer;
 
 import static entities.Enemy.TEAM_ENEMY;
 
-public class Projectile extends Creature implements IUpdateable, IRenderable {
+public class Projectile extends Entity implements IUpdateable, IRenderable {
 
     private final int damage;
     private final int targetTeam;
+    private final int shooterTeam;
     private final double speed;
     private double dirX;
     private double dirY;
@@ -59,18 +60,19 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
                        ICombatEntity homingTarget,
                        double speed, int damage, int targetTeam,
                        Consumer<ICombatEntity> onHitEffect) {
-        super(spritePrefix);
+        super();
 
         this.spriteName = spritePrefix;
         this.speed = speed;
         this.damage = damage;
         this.targetTeam = targetTeam;
+        this.shooterTeam = (targetTeam == 1) ? 2 : 1;
         this.onHitEffect = onHitEffect;
         this.homingTarget = homingTarget;
         this.spawnEnvironment = Game.world().environment();
         this.maxDistance = 600.0; // Khoảng cách bay tối đa trước khi tự biến mất
 
-        // Đặt kích thước đạn và căn tâm đạn trùng đúng startPos
+        // Đặt kích thước đạn và căn tâm đạn trùng đúng startPos (Entity thường, không phải ICombatEntity)
         this.setSize(16, 16);
         this.setLocation(startPos.getX() - this.getWidth() / 2.0, startPos.getY() - this.getHeight() / 2.0);
 
@@ -112,17 +114,6 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
             sheet = Resources.spritesheets().get(spritePrefix.replace(" ", "-"));
         }
         this.spritesheet = sheet;
-
-        // Cấu hình Creature
-        this.setScaling(false);
-        this.setIndestructible(true);
-        this.setCollision(false); // Không bị kẹt bởi địa hình
-        this.setTeam(targetTeam == 1 ? 2 : 1); // Cùng team với người bắn để không tự trúng mình
-
-        // Tắt animation mặc định không xoay của Creature để render tự vẽ xoay trong render()
-        if (this.animations() != null) {
-            this.animations().setEnabled(false);
-        }
 
         // Thêm vào vòng lặp và môi trường game
         Game.loop().attach(this);
@@ -180,9 +171,9 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
         this.setLocation(nextX, nextY);
         traveledDistance += step;
 
-        // Kiểm tra va chạm với các thực thể chiến đấu thuộc targetTeam (bỏ qua bản thân và đạn khác)
+        // Kiểm tra va chạm với các thực thể chiến đấu thuộc targetTeam
         for (ICombatEntity entity : Game.world().environment().getCombatEntities()) {
-            if (entity == this || entity instanceof Projectile) {
+            if (entity == null || entity.isDead()) {
                 continue;
             }
             if (entity.getTeam() == targetTeam && !entity.isDead()) {
@@ -214,7 +205,7 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
      */
     @Override
     public void render(Graphics2D g) {
-        if (!active || isDead()) return;
+        if (!active) return;
 
         if (spritesheet == null) {
             spritesheet = Resources.spritesheets().get(spriteName);
@@ -292,6 +283,14 @@ public class Projectile extends Creature implements IUpdateable, IRenderable {
             Game.world().environment().remove(this);
             Game.world().environment().removeRenderable(this);
         }
+    }
+
+    public int getTargetTeam() {
+        return targetTeam;
+    }
+
+    public int getShooterTeam() {
+        return shooterTeam;
     }
 
     public double getRotationAngle() {

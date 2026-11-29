@@ -77,6 +77,7 @@ public class Bow extends Weapon {
         applyLevel(initialLevel);
     }
 
+    @Override
     public void applyLevel(int targetLevel) {
         int lv = Math.max(1, Math.min(3, targetLevel));
         this.level = lv;
@@ -88,9 +89,9 @@ public class Bow extends Weapon {
                 this.damage = 2;
                 this.skillDamage = 2; // 3 đợt mưa tên = tổng tối đa 6 sát thương
                 this.skillBeamTickDamage = 2;
-                this.attackCooldownMs = 360;
+                this.attackCooldownMs = 300;
                 this.skillCooldownMs = 2200;
-                this.skillManaCost = 25;
+                this.skillManaCost = 22;
                 this.arrowSpeed = 230.0;
                 this.arrowRange = 165.0;
                 this.arrowHitW = 10.0;
@@ -106,9 +107,9 @@ public class Bow extends Weapon {
                 this.damage = 4;
                 this.skillDamage = 3; // 4 đợt mưa tên = tổng tối đa 12 sát thương
                 this.skillBeamTickDamage = 3;
-                this.attackCooldownMs = 320;
-                this.skillCooldownMs = 2500;
-                this.skillManaCost = 35;
+                this.attackCooldownMs = 270;
+                this.skillCooldownMs = 2400;
+                this.skillManaCost = 30;
                 this.arrowSpeed = 265.0;
                 this.arrowRange = 195.0;
                 this.arrowHitW = 12.0;
@@ -122,11 +123,11 @@ public class Bow extends Weapon {
             case 3 -> {
                 this.name = "Cung Lv3";
                 this.damage = 6;
-                this.skillDamage = 4;       // 2 đợt mưa tên vòng ngoài = 8
-                this.skillBeamTickDamage = 5; // + 3 đợt cột năng lượng = 15 (tổng 23)
-                this.attackCooldownMs = 280;
-                this.skillCooldownMs = 2800;
-                this.skillManaCost = 45;
+                this.skillDamage = 2;       // 2 đợt mưa tên vòng ngoài = 4
+                this.skillBeamTickDamage = 5; // + 3 đợt cột năng lượng = 15 (tổng 19)
+                this.attackCooldownMs = 240;
+                this.skillCooldownMs = 2700;
+                this.skillManaCost = 40;
                 this.arrowSpeed = 305.0;
                 this.arrowRange = 235.0;
                 this.arrowHitW = 14.0;
@@ -193,7 +194,7 @@ public class Bow extends Weapon {
                 owner,
                 ARROW_FRAMES[lvIdx],
                 SIGIL_IMG[lvIdx],
-                damage,
+                withBonusDamage(owner, damage),
                 sx, sy,
                 actionAngle,
                 arrowSpeed,
@@ -235,8 +236,8 @@ public class Bow extends Weapon {
                 flipX,
                 skillFrameMs,
                 38,
-                skillDamage,
-                skillBeamTickDamage
+                withBonusDamage(owner, skillDamage),
+                withBonusDamage(owner, skillBeamTickDamage)
         );
         env.add(skill);
     }
@@ -253,8 +254,7 @@ public class Bow extends Weapon {
         double bestDist = Double.MAX_VALUE;
 
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
             double tx = tb.getCenterX();

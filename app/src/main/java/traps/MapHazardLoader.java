@@ -60,9 +60,28 @@ public final class MapHazardLoader {
         SOLID_FLOOR
     }
 
+    public static class ChestSpawn {
+        public final String id;
+        public final double x;
+        public final double topY;
+        public final double width;
+        public final double height;
+        public final BufferedImage[] fallbackFrames;
+
+        public ChestSpawn(String id, double x, double topY, double width, double height, BufferedImage[] fallbackFrames) {
+            this.id = id;
+            this.x = x;
+            this.topY = topY;
+            this.width = width;
+            this.height = height;
+            this.fallbackFrames = (fallbackFrames != null) ? fallbackFrames : new BufferedImage[0];
+        }
+    }
+
     public static class LoadResult {
         public final List<Rectangle2D> pits = new ArrayList<>();
         public final List<Rectangle2D> traps = new ArrayList<>();
+        public final List<ChestSpawn> chestSpawns = new ArrayList<>();
         public int trapCount = 0;
         public int objectCount = 0;
         public int pickupCount = 0;
@@ -83,6 +102,7 @@ public final class MapHazardLoader {
         BufferedImage atlasImage;
         Map<Integer, BufferedImage> tileImages = new HashMap<>();
         Map<Integer, String> tileImagePaths = new HashMap<>();
+        Map<Integer, TileKind> tileKinds = new HashMap<>();
         Map<Integer, int[]> animTileIds = new HashMap<>();
         Map<Integer, int[]> animDurations = new HashMap<>();
     }
@@ -110,6 +130,8 @@ public final class MapHazardLoader {
 
     private static final Map<String, TilesetData> TSX_CACHE = new HashMap<>();
     private static final Map<String, BufferedImage> IMAGE_CACHE = new HashMap<>();
+    private static final Map<String, Document> XML_CACHE = new HashMap<>();
+    private static final DocumentBuilderFactory XML_FACTORY = DocumentBuilderFactory.newInstance();
 
     private static boolean resourceIndexBuilt = false;
     private static final Map<String, File> FILES_BY_NAME = new HashMap<>();
@@ -169,7 +191,7 @@ public final class MapHazardLoader {
             Element el = (Element) allGroups.item(i);
             if ("0".equals(el.getAttribute("visible"))) continue;
             groupNames.add(el.getAttribute("name"));
-            processObjectGroup(el, "maps/", mapTilesets, env, player, wallRects, result);
+            processObjectGroup(mapFileName, el, "maps/", mapTilesets, env, player, wallRects, result);
         }
 
         spawnExplicitTrapTileLayers(tileLayers, mapTilesets, tileW, tileH, env, player, result);
@@ -215,6 +237,7 @@ public final class MapHazardLoader {
     // ==================== XỬ LÝ OBJECT LAYER ====================
 
     private static void processObjectGroup(
+            String mapFileName,
             Element groupEl,
             String baseDir,
             List<TilesetRef> mapTilesets,
@@ -354,6 +377,17 @@ public final class MapHazardLoader {
                         flipH, flipV, rotation
                 ));
                 result.pickupCount++;
+                continue;
+            }
+
+            boolean isChest = lowName.contains("chest")
+                    || "chest".equalsIgnoreCase(type)
+                    || "chess".equalsIgnoreCase(type);
+            if (isChest) {
+                String chestId = mapFileName + "#" + firstNonEmpty(name, "chest_" + result.chestSpawns.size());
+                result.chestSpawns.add(new ChestSpawn(
+                        chestId, x, topY, w, h, frameList.toArray(new BufferedImage[0])
+                ));
                 continue;
             }
 
@@ -629,7 +663,7 @@ public final class MapHazardLoader {
                     int gid = tl.gids[r * tl.width + c];
                     if (gid == 0) continue;
 
-                    TileKind kind = tileCache.computeIfAbsent(gid, g -> classifyTile(getSingleTileImage(mapTilesets, g)));
+                    TileKind kind = tileCache.computeIfAbsent(gid, g -> classifySingleTile(mapTilesets, g));
                     if (kind == TileKind.TRANSPARENT) {
                         continue;
                     } else if (kind == TileKind.DECAL) {
@@ -994,6 +1028,13 @@ public final class MapHazardLoader {
         }
     }
 
+    private static TileKind classifySingleTile(List<TilesetRef> tilesets, int gid) {
+        TilesetRef ref = findTilesetForGid(tilesets, gid);
+        if (ref == null || ref.data == null) return TileKind.TRANSPARENT;
+        int localId = gid - ref.firstGid;
+        return ref.data.tileKinds.computeIfAbsent(localId, id -> classifyTile(getTileFromData(ref.data, id)));
+    }
+
     private static BufferedImage getSingleTileImage(List<TilesetRef> tilesets, int gid) {
         TilesetRef ref = findTilesetForGid(tilesets, gid);
         if (ref == null || ref.data == null) return null;
@@ -1063,7 +1104,7 @@ public final class MapHazardLoader {
         }
     }
 
-    private static BufferedImage loadImage(String path) {
+    static BufferedImage loadImage(String path) {
         if (path == null || path.isEmpty()) return null;
         if (IMAGE_CACHE.containsKey(path)) {
             return IMAGE_CACHE.get(path);
@@ -1211,11 +1252,16 @@ public final class MapHazardLoader {
     // ==================== TIỆN ÍCH XML & ĐƯỜNG DẪN ====================
 
     private static Document parseXml(String resourcePath) {
+        if (resourcePath == null || resourcePath.isEmpty()) return null;
+        if (XML_CACHE.containsKey(resourcePath)) {
+            return XML_CACHE.get(resourcePath);
+        }
         try (InputStream is = openResource(resourcePath)) {
             if (is == null) return null;
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            return builder.parse(is);
+            DocumentBuilder builder = XML_FACTORY.newDocumentBuilder();
+            Document doc = builder.parse(is);
+            XML_CACHE.put(resourcePath, doc);
+            return doc;
         } catch (Exception ex) {
             System.err.println("[MapHazardLoader] Loi parse XML " + resourcePath + ": " + ex.getMessage());
             return null;

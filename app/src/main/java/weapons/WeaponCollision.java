@@ -5,6 +5,8 @@ import de.gurkenlabs.litiengine.entities.ICollisionEntity;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.entities.IEntity;
 import de.gurkenlabs.litiengine.environment.Environment;
+import entities.Enemy;
+import entities.TrainingDummy;
 import player.Player;
 
 import java.awt.geom.Rectangle2D;
@@ -12,6 +14,17 @@ import java.awt.geom.Rectangle2D;
 public final class WeaponCollision {
 
     private WeaponCollision() {
+    }
+
+    /** Chỉ nhắm và gây sát thương lên thực thể chiến đấu thực sự (quái, Boss, bia tập, người chơi), loại bỏ đạn/hiệu ứng/cục mana. */
+    public static boolean isAttackableTarget(ICombatEntity target, ICombatEntity attacker) {
+        if (target == null || target == attacker || target.isDead()) {
+            return false;
+        }
+        if (attacker != null && target.getTeam() == attacker.getTeam()) {
+            return false;
+        }
+        return target instanceof Enemy || target instanceof TrainingDummy || target instanceof Player;
     }
 
     /** Kiểm tra vùng chữ nhật có chạm vào bất kỳ vật cản rắn nào trong map hay không */

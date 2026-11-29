@@ -70,9 +70,9 @@ final class RoyalHudRenderer {
         "...OOO..."
     };
 
-    private static final BufferedImage HEART_ICON = buildIcon(HEART_PATTERN, false, false);
-    private static final BufferedImage SHIELD_ICON = buildIcon(SHIELD_PATTERN, true, false);
-    private static final BufferedImage MANA_ICON = buildIcon(MANA_PATTERN, false, true);
+    static final BufferedImage HEART_ICON = buildIcon(HEART_PATTERN, false, false);
+    static final BufferedImage SHIELD_ICON = buildIcon(SHIELD_PATTERN, true, false);
+    static final BufferedImage MANA_ICON = buildIcon(MANA_PATTERN, false, true);
 
     private RoyalHudRenderer() {
     }

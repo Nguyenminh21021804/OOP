@@ -2,7 +2,7 @@ package entities;
 
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
-import de.gurkenlabs.litiengine.entities.Creature;
+import de.gurkenlabs.litiengine.entities.Entity;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.environment.Environment;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *  - Nảy nhẹ ra khỏi vị trí quái chết trong ~240ms đầu để người chơi nhìn rõ.
  *  - Sau đó tự động tăng tốc bay về phía Player và hồi Mana khi chạm vào.
  */
-public class ManaOrbEntity extends Creature implements IUpdateable, IRenderable {
+public class ManaOrbEntity extends Entity implements IUpdateable, IRenderable {
 
     private static final long POP_DURATION_MS = 240;
     private static final long MAX_LIFETIME_MS = 12000;
@@ -49,12 +49,6 @@ public class ManaOrbEntity extends Creature implements IUpdateable, IRenderable 
 
         this.setSize(8, 8);
         this.setLocation(worldCenterX - 4.0, worldCenterY - 4.0);
-        this.setScaling(false);
-        this.setCollision(false);
-        this.setIndestructible(true);
-        if (this.animations() != null) {
-            this.animations().setEnabled(false);
-        }
 
         if (this.spawnEnvironment != null) {
             this.spawnEnvironment.add(this);

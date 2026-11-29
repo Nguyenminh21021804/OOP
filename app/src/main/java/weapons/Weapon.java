@@ -75,12 +75,17 @@ public abstract class Weapon {
         return true;
     }
 
-    /** Kỹ năng vũ khí (phím U) — không tiêu tốn Mana */
+    /** Kỹ năng vũ khí (phím U) — kiểm tra hồi chiêu và tiêu hao Mana cân bằng theo từng vũ khí */
     public String useSkill(Player owner) {
         if (isBusy()) return "";
         long now = System.currentTimeMillis();
         if (now - lastSkillTimeMs < skillCooldownMs) {
-            return "Skill dang hoi chieu!";
+            return "Skill đang hồi chiêu!";
+        }
+
+        int cost = getSkillManaCost();
+        if (owner != null && cost > 0 && !owner.consumeMana(cost)) {
+            return "Không đủ Mana! (Cần " + cost + " MP)";
         }
 
         lastSkillTimeMs = now;
@@ -95,11 +100,34 @@ public abstract class Weapon {
         this.swingUp = !this.swingUp;
     }
 
+    public static final int MAX_LEVEL = 3;
+
     protected abstract void performAttack(Player owner);
 
     protected abstract void performSkill(Player owner);
 
+    public void applyLevel(int targetLevel) {
+    }
+
+    public boolean canEvolve() {
+        return level < MAX_LEVEL;
+    }
+
+    public boolean evolve() {
+        if (!canEvolve()) {
+            return false;
+        }
+        applyLevel(level + 1);
+        return true;
+    }
+
     public void cycleLevel() {
+        applyLevel((this.level % MAX_LEVEL) + 1);
+    }
+
+    protected int withBonusDamage(Player owner, int baseDamage) {
+        int bonus = (owner != null) ? owner.getBonusDamage() : 0;
+        return Math.max(1, baseDamage + bonus);
     }
 
     /** Vẽ mặc định trên tay cho các vũ khí dùng ảnh đơn */
@@ -150,7 +178,7 @@ public abstract class Weapon {
     public int getLevel() { return level; }
     public int getDamage() { return damage; }
     public int getSkillDamage() { return skillDamage; }
-    public int getSkillManaCost() { return 0; }
+    public int getSkillManaCost() { return skillManaCost; }
 
     public long getSkillCooldownRemainingMs() {
         return Math.max(0, skillCooldownMs - (System.currentTimeMillis() - lastSkillTimeMs));

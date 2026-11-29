@@ -84,6 +84,7 @@ public class Staff extends Weapon {
         applyLevel(initialLevel);
     }
 
+    @Override
     public void applyLevel(int targetLevel) {
         int lv = Math.max(1, Math.min(3, targetLevel));
         this.level = lv;
@@ -96,7 +97,7 @@ public class Staff extends Weapon {
                 this.skillDamage = 2; // Sát thương mỗi nhịp xung khiên lên quái lại gần
                 this.attackCooldownMs = 380;
                 this.skillCooldownMs = 4200;
-                this.skillManaCost = 30;
+                this.skillManaCost = 28;
                 this.boltSpeed = 205.0;
                 this.boltRange = 170.0;
                 this.boltHitW = 9.0;
@@ -113,11 +114,11 @@ public class Staff extends Weapon {
             }
             case 2 -> {
                 this.name = "Truong Lv2";
-                this.damage = 5;
+                this.damage = 4;
                 this.skillDamage = 3; // Sát thương cận thân vòng khiên
-                this.attackCooldownMs = 340;
-                this.skillCooldownMs = 4800;
-                this.skillManaCost = 40;
+                this.attackCooldownMs = 350;
+                this.skillCooldownMs = 4600;
+                this.skillManaCost = 36;
                 this.boltSpeed = 235.0;
                 this.boltRange = 200.0;
                 this.boltHitW = 12.0;
@@ -134,11 +135,11 @@ public class Staff extends Weapon {
             }
             case 3 -> {
                 this.name = "Truong Lv3";
-                this.damage = 7;
+                this.damage = 6;
                 this.skillDamage = 4; // Sát thương cận thân pháp trận khiên kép
-                this.attackCooldownMs = 310;
-                this.skillCooldownMs = 5400;
-                this.skillManaCost = 50;
+                this.attackCooldownMs = 320;
+                this.skillCooldownMs = 5000;
+                this.skillManaCost = 46;
                 this.boltSpeed = 260.0;
                 this.boltRange = 235.0;
                 this.boltHitW = 15.0;
@@ -149,7 +150,7 @@ public class Staff extends Weapon {
                 this.aegisAuraRadius = 30.0;
                 this.aegisBeamLength = 58.0;
                 this.aegisBeamThickness = 15.0;
-                this.aegisBeamDamage = 6; // Sát thương chùm 3 tia pha lê
+                this.aegisBeamDamage = 5; // Sát thương chùm 3 tia pha lê
                 this.aegisActiveDurationMs = 3600;
                 this.aegisFrameMs = 60;
             }
@@ -219,8 +220,8 @@ public class Staff extends Weapon {
                 aegisAuraRadius,
                 aegisBeamLength,
                 aegisBeamThickness,
-                skillDamage,
-                aegisBeamDamage,
+                withBonusDamage(owner, skillDamage),
+                withBonusDamage(owner, aegisBeamDamage),
                 400L,
                 250L,
                 aegisActiveDurationMs,
@@ -252,7 +253,7 @@ public class Staff extends Weapon {
                 owner,
                 BOLT_FRAMES[lvIdx],
                 BURST_IMG[lvIdx],
-                damage,
+                withBonusDamage(owner, damage),
                 sx, sy,
                 actionAngle,
                 boltSpeed,

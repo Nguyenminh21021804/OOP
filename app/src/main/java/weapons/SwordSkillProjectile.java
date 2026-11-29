@@ -206,8 +206,7 @@ public class SwordSkillProjectile extends Entity implements IUpdateable, IRender
             // Kiểm tra đánh trúng quái
             Rectangle2D hitBox = getHitbox();
             for (ICombatEntity target : env.getCombatEntities()) {
-                if (target == owner || target.isDead()) continue;
-                if (target.getTeam() == owner.getTeam()) continue;
+                if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
                 if (hitTargets.contains(target)) continue;
 
                 Rectangle2D tb = target.getBoundingBox();

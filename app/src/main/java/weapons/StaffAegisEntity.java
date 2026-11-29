@@ -274,6 +274,10 @@ public class StaffAegisEntity extends Entity implements IUpdateable, IRenderable
             if (entity == null || entity == this || entity == owner) continue;
             if (entity instanceof CollisionBox || entity instanceof ICombatEntity) continue;
             if (!isHostileProjectileCandidate(entity)) continue;
+            if (entity instanceof entities.ranged.Projectile proj
+                    && owner != null && proj.getTargetTeam() != owner.getTeam()) {
+                continue;
+            }
 
             Rectangle2D bb = entity.getBoundingBox();
             double ex = (bb != null) ? bb.getCenterX() : entity.getX();
@@ -290,13 +294,20 @@ public class StaffAegisEntity extends Entity implements IUpdateable, IRenderable
 
         if (toRemove != null) {
             for (IEntity proj : toRemove) {
-                env.remove(proj);
+                if (proj instanceof entities.ranged.Projectile p) {
+                    p.destroy();
+                } else {
+                    env.remove(proj);
+                }
             }
         }
     }
 
     /** Nhận diện các thực thể đạn của địch (loại trừ toàn bộ vũ khí của người chơi và bẫy/đồ map) */
     private boolean isHostileProjectileCandidate(IEntity entity) {
+        if (entity instanceof entities.ManaOrbEntity || entity instanceof entities.SkillEffectEntity) {
+            return false;
+        }
         Class<?> cls = entity.getClass();
         String pkg = (cls.getPackage() != null) ? cls.getPackage().getName().toLowerCase(Locale.ROOT) : "";
         if (pkg.startsWith("weapons") || pkg.startsWith("traps") || pkg.startsWith("player") || pkg.startsWith("screens")) {
@@ -316,8 +327,7 @@ public class StaffAegisEntity extends Entity implements IUpdateable, IRenderable
             double bestDist = Double.MAX_VALUE;
 
             for (ICombatEntity target : env.getCombatEntities()) {
-                if (target == owner || target.isDead()) continue;
-                if (target.getTeam() == owner.getTeam()) continue;
+                if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
 
                 Rectangle2D tb = target.getBoundingBox();
                 double dist = Math.hypot(tb.getCenterX() - centerX, tb.getCenterY() - centerY);
@@ -356,8 +366,7 @@ public class StaffAegisEntity extends Entity implements IUpdateable, IRenderable
         );
 
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
             if (!aura.intersects(tb)) continue;
@@ -385,8 +394,7 @@ public class StaffAegisEntity extends Entity implements IUpdateable, IRenderable
 
         boolean hitEnemy = false;
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
             if (!beamShape.intersects(tb)) continue;

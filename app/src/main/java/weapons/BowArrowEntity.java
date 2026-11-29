@@ -134,8 +134,7 @@ public class BowArrowEntity extends Entity implements IUpdateable, IRenderable {
 
             Rectangle2D hitBox = getHitbox();
             for (ICombatEntity target : env.getCombatEntities()) {
-                if (target == owner || target.isDead()) continue;
-                if (target.getTeam() == owner.getTeam()) continue;
+                if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
                 if (hitTargets.contains(target)) continue;
 
                 Rectangle2D tb = target.getBoundingBox();

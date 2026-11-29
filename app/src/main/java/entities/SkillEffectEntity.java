@@ -2,11 +2,10 @@ package entities;
 
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
-import de.gurkenlabs.litiengine.entities.Creature;
+import de.gurkenlabs.litiengine.entities.Entity;
 import de.gurkenlabs.litiengine.entities.ICombatEntity;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
-import entities.ranged.Projectile;
 
 import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
@@ -29,7 +28,7 @@ import java.util.Set;
  * - EARTH_SPIKE (Hàng gai đất: 1 hàng duy nhất, trồi lên tại chỗ cực nhanh theo hướng trỏ chuột)
  * - WHIRLPOOL (Vòng xoáy nước to, xoay tít tốc độ cao trong 2 giây, hút mục tiêu cực mạnh)
  */
-public class SkillEffectEntity extends Creature implements IUpdateable, IRenderable {
+public class SkillEffectEntity extends Entity implements IUpdateable, IRenderable {
 
     public enum SkillType {
         BOULDER_TOSS,
@@ -309,7 +308,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
         if (Game.world().environment() != null) {
             for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
-                if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
+                if (e != null && !e.isDead()
                         && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
                     if (!alreadyHitSet.contains(e) && getBoundingBox().intersects(e.getBoundingBox())) {
                         e.hit(dmg);
@@ -333,7 +332,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
             if (Game.world().environment() != null) {
                 for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
-                    if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
+                    if (e != null && !e.isDead()
                             && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
                         Point2D ec = e.getCenter();
                         double along = (ec.getX() - startX) * dirX + (ec.getY() - startY) * dirY;
@@ -362,7 +361,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
         if (Game.world().environment() != null) {
             for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
-                if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
+                if (e != null && !e.isDead()
                         && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
                     Point2D ec = e.getCenter();
                     double dx = center.getX() - ec.getX();
@@ -429,7 +428,7 @@ public class SkillEffectEntity extends Creature implements IUpdateable, IRendera
 
             if (Game.world().environment() != null) {
                 for (ICombatEntity e : Game.world().environment().getCombatEntities()) {
-                    if (e != this && !(e instanceof SkillEffectEntity) && !(e instanceof Projectile) && !e.isDead()
+                    if (e != null && !e.isDead()
                             && (e.getTeam() == targetTeam || e.getTeam() != casterTeam)) {
                         if (!alreadyHitSet.contains(e)
                                 && impactCenter.distance(e.getCenter()) <= hitRadius

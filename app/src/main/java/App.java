@@ -3,6 +3,7 @@ import de.gurkenlabs.litiengine.gui.screens.Resolution;
 import de.gurkenlabs.litiengine.resources.Resources;
 import screens.CharacterSelectScreen;
 import screens.CreditsScreen;
+import screens.EndingScreen;
 import screens.GameSelection;
 import screens.HowToPlayScreen;
 import screens.MainMenuScreen;
@@ -24,6 +25,7 @@ public class App {
         Game.screens().add(new HowToPlayScreen());
         Game.screens().add(new CreditsScreen());
         Game.screens().add(new PlayScreen());
+        Game.screens().add(new EndingScreen());
 
         GameSelection.get().setOnStartGame(selection -> Game.screens().display(PlayScreen.NAME));
 

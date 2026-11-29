@@ -131,8 +131,8 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     private boolean dashKeyLocked = false;
     private boolean attackKeyLocked = false;
     private boolean skillKeyLocked = false;
-    private boolean upgradeKeyLocked = false;
     private boolean weaponSwitchKeyLocked = false;
+    private int bonusDamage = 0;
     private long lastUpdateNano = System.nanoTime();
 
     public Player(double x, double y, PlayerSkin initialSkin) {
@@ -140,10 +140,11 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     }
 
     public Player(double x, double y, PlayerSkin initialSkin, List<Weapon> initialWeapons) {
-        super(initialSkin.getId());
-        this.skin = initialSkin;
+        super((initialSkin != null ? initialSkin : PlayerSkin.KNIGHT_01).getId());
+        this.skin = (initialSkin != null) ? initialSkin : PlayerSkin.KNIGHT_01;
         this.hitbox = new PlayerHitbox(this);
         this.setTeam(1);
+        applyHeroBaseStats(this.skin);
 
         if (initialWeapons != null && !initialWeapons.isEmpty()) {
             this.weaponArsenal.addAll(initialWeapons);
@@ -165,6 +166,16 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     @Override
     protected PlayerAnimationController createAnimationController() {
         return new PlayerAnimationController(this);
+    }
+
+    private void applyHeroBaseStats(PlayerSkin s) {
+        PlayerSkin target = (s != null) ? s : PlayerSkin.KNIGHT_01;
+        this.getHitPoints().setMax(target.getMaxHp());
+        this.getHitPoints().setValue(target.getMaxHp());
+        this.maxArmor = target.getMaxArmor();
+        this.armor = this.maxArmor;
+        this.maxMana = target.getMaxMana();
+        this.mana = this.maxMana;
     }
 
     private void applySkinMetrics() {
@@ -236,14 +247,6 @@ public class Player extends Creature implements IUpdateable, IRenderable {
             tryWeaponSkill();
         }
 
-        if (code == KeyEvent.VK_V && !upgradeKeyLocked) {
-            upgradeKeyLocked = true;
-            if (currentWeapon != null) {
-                currentWeapon.cycleLevel();
-                showNotice("Da doi sang: " + currentWeapon.getName());
-            }
-        }
-
         if (code == KeyEvent.VK_Q && !weaponSwitchKeyLocked) {
             weaponSwitchKeyLocked = true;
             switchToNextWeapon();
@@ -263,7 +266,6 @@ public class Player extends Creature implements IUpdateable, IRenderable {
         if (code == KeyEvent.VK_K || code == KeyEvent.VK_SPACE) dashKeyLocked = false;
         if (code == KeyEvent.VK_J) attackKeyLocked = false;
         if (code == KeyEvent.VK_U) skillKeyLocked = false;
-        if (code == KeyEvent.VK_V) upgradeKeyLocked = false;
         if (code == KeyEvent.VK_Q) weaponSwitchKeyLocked = false;
     }
 
@@ -273,7 +275,6 @@ public class Player extends Creature implements IUpdateable, IRenderable {
         dashKeyLocked = false;
         attackKeyLocked = false;
         skillKeyLocked = false;
-        upgradeKeyLocked = false;
         weaponSwitchKeyLocked = false;
     }
 
@@ -661,8 +662,7 @@ public class Player extends Creature implements IUpdateable, IRenderable {
         double bestAnyDist = AUTO_AIM_RANGE;
 
         for (ICombatEntity entity : env.getCombatEntities()) {
-            if (entity == null || entity == this || entity.isDead()) continue;
-            if (entity.getTeam() == this.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(entity, this)) continue;
 
             Point2D tc = entity.getCenter();
             double dist = Math.hypot(tc.getX() - px, tc.getY() - py);
@@ -838,6 +838,7 @@ public class Player extends Creature implements IUpdateable, IRenderable {
 
     public void revive() {
         this.resurrect();
+        this.getHitPoints().setValue(this.getHitPoints().getMax());
         this.armor = maxArmor;
         this.mana = maxMana;
         this.hurtStartTimeMs = 0;
@@ -935,6 +936,31 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     public int getMaxArmor() { return maxArmor; }
     public int getMana() { return mana; }
     public int getMaxMana() { return maxMana; }
+    public int getBonusDamage() { return bonusDamage; }
+
+    public void upgradeMaxHp(int delta) {
+        if (delta <= 0) return;
+        int nextMax = getMaxHp() + delta;
+        getHitPoints().setMax(nextMax);
+        getHitPoints().setValue(Math.min(nextMax, getHp() + delta));
+    }
+
+    public void upgradeMaxArmor(int delta) {
+        if (delta <= 0) return;
+        this.maxArmor += delta;
+        this.armor = Math.min(this.maxArmor, this.armor + delta);
+    }
+
+    public void upgradeMaxMana(int delta) {
+        if (delta <= 0) return;
+        this.maxMana += delta;
+        this.mana = Math.min(this.maxMana, this.mana + delta);
+    }
+
+    public void upgradeBonusDamage(int delta) {
+        if (delta <= 0) return;
+        this.bonusDamage += delta;
+    }
     public boolean isFacingRight() { return facingRight; }
     public double getAimDirX() { return aimDirX; }
     public double getAimDirY() { return aimDirY; }

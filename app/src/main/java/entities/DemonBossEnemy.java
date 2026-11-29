@@ -173,9 +173,9 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         this.mapScaleMode = true;
         this.playerControlled = false;
         this.setTeam(TEAM_ENEMY);
-        this.scaleForMap(120, 2);
-        this.mapMoveSpeedP1 = 34.0;
-        this.mapMoveSpeedP2 = 46.0;
+        this.scaleForMap(150, 1);
+        this.mapMoveSpeedP1 = 24.0;
+        this.mapMoveSpeedP2 = 34.0;
         this.moveSpeed = (float) mapMoveSpeedP1;
         this.setVelocity(this.moveSpeed);
         this.detectionRange = 10000.0;
@@ -190,6 +190,23 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         this.aiChargeRectWidth = 32.0;
         this.aiChargeHitRadius = 24.0;
         this.aiChargeDamage = 2;
+    }
+
+    /** Tăng độ khó Boss theo cấp độ màn hiện tại. */
+    public void applyMapDifficulty(int tier) {
+        int effectiveTier = Math.max(1, tier);
+        int scaledHp = (int) Math.round(150 * (1.0 + (effectiveTier - 1) * 0.06));
+        int extraDmg = (effectiveTier >= 7) ? 1 : 0;
+        double spdMult = Math.min(1.25, 1.0 + (effectiveTier - 1) * 0.025);
+
+        this.scaleForMap(scaledHp, 1 + extraDmg);
+        this.mapMoveSpeedP1 *= spdMult;
+        this.mapMoveSpeedP2 *= spdMult;
+        this.moveSpeed = (float) this.mapMoveSpeedP1;
+        this.setVelocity(this.moveSpeed);
+        this.aiFireDamage += extraDmg;
+        this.aiBiteDamage += extraDmg;
+        this.aiChargeDamage += extraDmg;
     }
 
     private boolean overlayRegistered = false;
@@ -461,7 +478,7 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
     private void spawnPhase2Imp(double offsetX) {
         ImpEnemy imp = new ImpEnemy();
         if (mapScaleMode) {
-            imp.scaleForMap(16, 1);
+            imp.scaleForMap(10, 1);
         }
         double sx = getCenter().getX() + offsetX;
         double sy = getFeetCenter().getY();

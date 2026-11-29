@@ -5,6 +5,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.InputStream;
@@ -110,9 +111,19 @@ public final class RoomData {
                 Map<String, String> props = properties(o);
                 bossSpawns.add(new Spawn(x, y, props.get("monster"), props.get("variant")));
             } else if (name.startsWith("door")) {
-                doors.put(name, new Rectangle2D.Double(x, y, w, h));
+                doors.put(name, rotatedRect(x, y, w, h, num(o, "rotation")));
             }
         }
+    }
+
+    private static Rectangle2D rotatedRect(double x, double y, double w, double h, double rotDeg) {
+        if (Math.abs(rotDeg) < 0.01) {
+            return new Rectangle2D.Double(x, y, w, h);
+        }
+        AffineTransform tx = new AffineTransform();
+        tx.translate(x, y);
+        tx.rotate(Math.toRadians(rotDeg));
+        return tx.createTransformedShape(new Rectangle2D.Double(0, 0, w, h)).getBounds2D();
     }
 
     private static double num(Element e, String attr) {

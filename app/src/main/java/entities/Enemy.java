@@ -898,6 +898,17 @@ public abstract class Enemy extends Creature implements IUpdateable {
         this.damage = Math.max(1, newDamage);
     }
 
+    /** Tăng tốc độ di chuyển và giảm hồi chiêu nhẹ theo độ khó các màn sau. */
+    public void scaleMoveAndAttack(double speedMult, double cooldownScale) {
+        if (speedMult > 0.01 && Math.abs(speedMult - 1.0) > 0.001) {
+            this.moveSpeed = (float) Math.max(8.0, this.moveSpeed * speedMult);
+            this.setVelocity(this.moveSpeed);
+        }
+        if (cooldownScale > 0.01 && Math.abs(cooldownScale - 1.0) > 0.001) {
+            this.attackCooldownMs = Math.max(400L, Math.round(this.attackCooldownMs * cooldownScale));
+        }
+    }
+
     public double getAttackRange() {
         return attackRange;
     }

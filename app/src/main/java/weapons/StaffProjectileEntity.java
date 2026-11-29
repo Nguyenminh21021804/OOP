@@ -138,8 +138,7 @@ public class StaffProjectileEntity extends Entity implements IUpdateable, IRende
 
             Rectangle2D hitBox = getHitbox();
             for (ICombatEntity target : env.getCombatEntities()) {
-                if (target == owner || target.isDead()) continue;
-                if (target.getTeam() == owner.getTeam()) continue;
+                if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
                 if (hitTargets.contains(target)) continue;
 
                 Rectangle2D tb = target.getBoundingBox();
@@ -174,8 +173,7 @@ public class StaffProjectileEntity extends Entity implements IUpdateable, IRende
         );
 
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target == directTarget || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (target == directTarget || !WeaponCollision.isAttackableTarget(target, owner)) continue;
             if (hitTargets.contains(target)) continue;
 
             if (splashArea.intersects(target.getBoundingBox())) {

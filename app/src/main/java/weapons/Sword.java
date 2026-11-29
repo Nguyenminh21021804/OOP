@@ -87,6 +87,7 @@ public class Sword extends Weapon {
         applyLevel(initialLevel);
     }
 
+    @Override
     public void applyLevel(int targetLevel) {
         int lv = Math.max(1, Math.min(3, targetLevel));
         this.level = lv;
@@ -95,11 +96,11 @@ public class Sword extends Weapon {
         switch (lv) {
             case 1 -> {
                 this.name = "Kiem Lv1";
-                this.damage = 2;
-                this.skillDamage = 5;
-                this.attackCooldownMs = 340;
+                this.damage = 3;
+                this.skillDamage = 6;
+                this.attackCooldownMs = 320;
                 this.skillCooldownMs = 1800;
-                this.skillManaCost = 20;
+                this.skillManaCost = 16;
                 this.slashFrameMs = 80; // 4 frame = 320ms
                 this.slashOffset = 5.5;
                 this.slashReach = 13.0;
@@ -108,11 +109,11 @@ public class Sword extends Weapon {
             }
             case 2 -> {
                 this.name = "Kiem Lv2";
-                this.damage = 4;
-                this.skillDamage = 9;
-                this.attackCooldownMs = 320;
+                this.damage = 5;
+                this.skillDamage = 10;
+                this.attackCooldownMs = 300;
                 this.skillCooldownMs = 2000;
-                this.skillManaCost = 30;
+                this.skillManaCost = 24;
                 this.slashFrameMs = 75; // 4 frame = 300ms
                 this.slashOffset = 6.5;
                 this.slashReach = 15.5;
@@ -121,11 +122,11 @@ public class Sword extends Weapon {
             }
             case 3 -> {
                 this.name = "Kiem Lv3";
-                this.damage = 6;
-                this.skillDamage = 14;
-                this.attackCooldownMs = 300;
+                this.damage = 7;
+                this.skillDamage = 15;
+                this.attackCooldownMs = 280;
                 this.skillCooldownMs = 2200;
-                this.skillManaCost = 40;
+                this.skillManaCost = 32;
                 this.slashFrameMs = 70; // 4 frame = 280ms
                 this.slashOffset = 7.5;
                 this.slashReach = 18.0;
@@ -242,7 +243,7 @@ public class Sword extends Weapon {
                 Rectangle2D box = new Rectangle2D.Double(hx - w / 2.0, hy - h / 2.0, w, h);
                 activeDebugHitbox = box;
 
-                int hitDmg = (comboStep == 2) ? (damage + 1) : damage;
+                int hitDmg = withBonusDamage(owner, (comboStep == 2) ? (damage + 1) : damage);
                 applyMeleeDamage(owner, box, hitDmg);
 
                 if (!wallSparkSpawned) {
@@ -278,8 +279,7 @@ public class Sword extends Weapon {
         double oy = owner.getY() + owner.getHeight() * 0.65;
 
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
             if (hitTargets.contains(target)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
@@ -333,7 +333,7 @@ public class Sword extends Weapon {
                 SKILL_FADE[lvIdx],
                 SKILL_IMPACT[lvIdx],
                 HIT_FRAMES[lvIdx][2],
-                skillDamage,
+                withBonusDamage(owner, skillDamage),
                 sx, sy,
                 actionAngle,
                 projSpeed,

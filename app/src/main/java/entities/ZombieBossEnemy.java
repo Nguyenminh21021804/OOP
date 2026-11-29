@@ -87,15 +87,30 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.mapScaleMode = true;
         this.playerControlled = false;
         this.setTeam(TEAM_ENEMY);
-        this.scaleForMap(140, 2);
-        this.mapMoveSpeedP1 = 30.0;
-        this.mapMoveSpeedP2 = 42.0;
+        this.scaleForMap(210, 1);
+        this.mapMoveSpeedP1 = 21.0;
+        this.mapMoveSpeedP2 = 30.0;
         this.moveSpeed = (float) mapMoveSpeedP1;
         this.setVelocity(this.moveSpeed);
         this.detectionRange = 10000.0;
         this.attackRange = 10000.0;
         this.aiSkillScale = 0.48;
         this.aiSkillDamage = 2;
+    }
+
+    /** Tăng độ khó Boss theo cấp độ màn hiện tại. */
+    public void applyMapDifficulty(int tier) {
+        int effectiveTier = Math.max(1, tier);
+        int scaledHp = (int) Math.round(210 * (1.0 + Math.max(0, effectiveTier - 5) * 0.07));
+        int extraDmg = (effectiveTier >= 8) ? 1 : 0;
+        double spdMult = Math.min(1.28, 1.0 + Math.max(0, effectiveTier - 5) * 0.03);
+
+        this.scaleForMap(scaledHp, 1 + extraDmg);
+        this.mapMoveSpeedP1 *= spdMult;
+        this.mapMoveSpeedP2 *= spdMult;
+        this.moveSpeed = (float) this.mapMoveSpeedP1;
+        this.setVelocity(this.moveSpeed);
+        this.aiSkillDamage += extraDmg;
     }
 
     @Override
@@ -586,6 +601,9 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
         this.bossState = BossActionState.PHASE_TRANSITION;
         this.phaseTransitionEndTime = now + 1500;
         this.moveSpeed = mapScaleMode ? (float) mapMoveSpeedP2 : 95f;
+        if (mapScaleMode) {
+            this.aiSkillDamage = 3;
+        }
 
         if (Game.world().environment() != null) {
             spawnPhase2Minion(mapScaleMode ? -30 : -48);
@@ -596,7 +614,7 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
     private void spawnPhase2Minion(double offsetX) {
         entities.ranged.IceZombieEnemy minion = new entities.ranged.IceZombieEnemy();
         if (mapScaleMode) {
-            minion.scaleForMap(18, 1);
+            minion.scaleForMap(16, 1);
             double sx = getCenter().getX() + offsetX;
             double sy = getFeetCenter().getY();
             minion.placeFeetAt(sx, sy);

@@ -126,8 +126,7 @@ public class SpearThrustEntity extends Entity implements IUpdateable, IRenderabl
                 Shape thrustShape = getThrustWorldShape(activeLen);
 
                 for (ICombatEntity target : env.getCombatEntities()) {
-                    if (target == owner || target.isDead()) continue;
-                    if (target.getTeam() == owner.getTeam()) continue;
+                    if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
                     if (hitTargets.contains(target)) continue;
 
                     Rectangle2D tb = target.getBoundingBox();

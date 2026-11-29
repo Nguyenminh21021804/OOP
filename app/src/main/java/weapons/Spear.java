@@ -70,6 +70,7 @@ public class Spear extends Weapon {
         applyLevel(initialLevel);
     }
 
+    @Override
     public void applyLevel(int targetLevel) {
         int lv = Math.max(1, Math.min(3, targetLevel));
         this.level = lv;
@@ -80,9 +81,9 @@ public class Spear extends Weapon {
                 this.name = "Thuong Lv1";
                 this.damage = 3;
                 this.skillDamage = 7;
-                this.attackCooldownMs = 340;
+                this.attackCooldownMs = 350;
                 this.skillCooldownMs = 1900;
-                this.skillManaCost = 25;
+                this.skillManaCost = 20;
                 this.thrustFrameMs = 34;
                 this.hitFrameMs = 36;
                 this.thrustHitLength = 28.0;
@@ -91,10 +92,10 @@ public class Spear extends Weapon {
             case 2 -> {
                 this.name = "Thuong Lv2";
                 this.damage = 5;
-                this.skillDamage = 11;
-                this.attackCooldownMs = 315;
+                this.skillDamage = 10;
+                this.attackCooldownMs = 330;
                 this.skillCooldownMs = 2200;
-                this.skillManaCost = 35;
+                this.skillManaCost = 28;
                 this.thrustFrameMs = 32;
                 this.hitFrameMs = 34;
                 this.thrustHitLength = 34.0;
@@ -103,10 +104,10 @@ public class Spear extends Weapon {
             case 3 -> {
                 this.name = "Thuong Lv3";
                 this.damage = 7;
-                this.skillDamage = 16;
-                this.attackCooldownMs = 290;
-                this.skillCooldownMs = 2600;
-                this.skillManaCost = 45;
+                this.skillDamage = 14;
+                this.attackCooldownMs = 310;
+                this.skillCooldownMs = 2500;
+                this.skillManaCost = 36;
                 this.thrustFrameMs = 30;
                 this.hitFrameMs = 32;
                 this.thrustHitLength = 40.0;
@@ -142,7 +143,7 @@ public class Spear extends Weapon {
         this.actionStartMs = now;
         this.actionAngle = computeAimAngle(owner);
 
-        spawnThrustEffect(owner, this.actionAngle, damage, 1.0);
+        spawnThrustEffect(owner, this.actionAngle, withBonusDamage(owner, damage), 1.0);
     }
 
     @Override
@@ -163,8 +164,8 @@ public class Spear extends Weapon {
                 : HIT_FRAMES[lvIdx];
 
         double targetDashDist = (level == 1) ? 62.0 : (level == 2 ? 78.0 : 90.0);
-        int pierceDmg = (level == 1) ? skillDamage : Math.max(3, skillDamage / 2);
-        int burstDmg = (level == 1) ? 0 : skillDamage;
+        int pierceDmg = withBonusDamage(owner, (level == 1) ? skillDamage : Math.max(3, (skillDamage / 2) - 1));
+        int burstDmg = (level == 1) ? 0 : withBonusDamage(owner, skillDamage);
         int skillFrameMs = (level == 1) ? 38 : (level == 2 ? 42 : 44);
         double impMult = (level == 1) ? 0.90 : (level == 2 ? 1.08 : 1.25);
 

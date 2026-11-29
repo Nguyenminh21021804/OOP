@@ -154,8 +154,7 @@ public class BowSkillEntity extends Entity implements IUpdateable, IRenderable {
 
         boolean hitInWave = false;
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (owner != null && target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
             if (aoe.intersects(tb)) {

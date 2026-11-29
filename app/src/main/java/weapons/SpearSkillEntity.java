@@ -261,8 +261,7 @@ public class SpearSkillEntity extends Entity implements IUpdateable, IRenderable
         Rectangle2D box = new Rectangle2D.Double(px - radius, py - radius, radius * 2.0, radius * 2.0);
 
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
             if (piercedTargets.contains(target)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
@@ -286,8 +285,7 @@ public class SpearSkillEntity extends Entity implements IUpdateable, IRenderable
 
         boolean anyEnemyHit = false;
         for (ICombatEntity target : env.getCombatEntities()) {
-            if (target == owner || target.isDead()) continue;
-            if (target.getTeam() == owner.getTeam()) continue;
+            if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
             if (burstTargets.contains(target)) continue;
 
             Rectangle2D tb = target.getBoundingBox();
@@ -316,8 +314,7 @@ public class SpearSkillEntity extends Entity implements IUpdateable, IRenderable
             );
 
             for (ICombatEntity target : env.getCombatEntities()) {
-                if (target == owner || target.isDead()) continue;
-                if (target.getTeam() == owner.getTeam()) continue;
+                if (!WeaponCollision.isAttackableTarget(target, owner)) continue;
                 if (burstTargets.contains(target)) continue;
 
                 Rectangle2D tb = target.getBoundingBox();
