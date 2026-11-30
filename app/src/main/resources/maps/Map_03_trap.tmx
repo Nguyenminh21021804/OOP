@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="68">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="78">
  <tileset firstgid="1" source="room_items.tsx"/>
  <tileset firstgid="101" source="room_frame.tsx"/>
  <tileset firstgid="149" source="item.tsx"/>
@@ -56,14 +56,11 @@
 </data>
  </layer>
  <objectgroup id="4" name="objects">
-  <object id="6" template="spike_permanent.tx" type="spike_trap" x="176" y="64">
-   <properties>
-    <property name="group" value="trap1"/>
-   </properties>
-  </object>
   <object id="14" name="button_01" type="button" gid="269" x="208" y="192" width="16" height="16">
    <properties>
-    <property name="hold" type="bool" value="false"/>
+    <property name="action" value="disable"/>
+    <property name="duration_ms" type="int" value="0"/>
+    <property name="target" value="r3_spikes"/>
    </properties>
   </object>
   <object id="15" name="potion_hp_05" type="pickup" gid="197" x="47.5" y="78" width="16" height="16">
@@ -78,7 +75,13 @@
     <property name="kind" value="mp"/>
    </properties>
   </object>
-  <object id="17" gid="173" x="192" y="48" width="16" height="16"/>
+  <object id="17" gid="173" x="192" y="48" width="16" height="16">
+   <properties>
+    <property name="appear_on_clear" type="bool" value="false"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="loot" value=""/>
+   </properties>
+  </object>
   <object id="19" name="potion_hp_07" type="pickup" gid="197" x="302" y="158.5" width="16" height="16">
    <properties>
     <property name="amount" value="20"/>
@@ -97,6 +100,62 @@
     <property name="kind" value="mp"/>
    </properties>
   </object>
+  <object id="22" name="spawn_enemy" x="147.5" y="86.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="23" name="spawn_enemy" x="124" y="145.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="24" name="spawn_enemy" x="303" y="87">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="25" name="spawn_enemy" x="223" y="83">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="26" name="spawn_enemy" x="197" y="178.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="27" name="spawn_enemy" x="70.5" y="40.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="28" name="spawn_enemy" x="66.5" y="182">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="29" name="spawn_enemy" x="294.5" y="182.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
   <object id="30" name="collision" x="14.75" y="0.75" width="324.5" height="14"/>
   <object id="31" name="collision" x="14.75" y="199.25" width="324.5" height="9.5"/>
   <object id="32" name="collision" x="8.5" y="14.25" width="7.5" height="64.5"/>
@@ -111,27 +170,32 @@
    <properties>
     <property name="direction" value="west"/>
     <property name="locked_until_clear" type="bool" value="false"/>
+    <property name="targetRoom" value="Map_02_vuc_tham"/>
    </properties>
   </object>
   <object id="41" name="door_east" x="336" y="80.25" width="16" height="30.5">
    <properties>
     <property name="direction" value="east"/>
     <property name="locked_until_clear" type="bool" value="true"/>
+    <property name="targetRoom" value="Map_04_parkour"/>
    </properties>
   </object>
   <object id="42" name="pit_01" type="pit" x="80" y="16" width="32" height="176">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="43" name="pit_02" type="pit" x="160" y="80" width="32" height="64">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="44" name="pit_03" type="pit" x="240" y="48" width="32" height="112">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="45" name="spawn_player" x="23" y="95.5">
@@ -140,66 +204,95 @@
    </properties>
    <point/>
   </object>
-  <object id="46" name="button_02" type="button" gid="271" x="128" y="48" width="16" height="16">
+  <object id="61" template="spike_permanent.tx" type="spike_trap" x="176" y="32">
    <properties>
-    <property name="hold" type="bool" value="false"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
   </object>
-  <object id="47" template="spike_cycle.tx" type="spike_trap" x="128" y="192"/>
-  <object id="48" template="spike_permanent.tx" type="spike_trap" x="192" y="32"/>
-  <object id="49" template="spike_permanent.tx" type="spike_trap" x="208" y="32"/>
-  <object id="50" template="spike_permanent.tx" type="spike_trap" x="176" y="32"/>
-  <object id="51" template="spike_permanent.tx" type="spike_trap" x="208" y="48"/>
-  <object id="52" template="spike_permanent.tx" type="spike_trap" x="176" y="48"/>
-  <object id="53" template="spike_permanent.tx" type="spike_trap" x="192" y="64"/>
-  <object id="54" template="spike_permanent.tx" type="spike_trap" x="208" y="64"/>
-  <object id="55" template="spike_cycle.tx" type="spike_trap" x="160" y="160"/>
-  <object id="56" template="spike_cycle.tx" type="spike_trap" x="192" y="160"/>
-  <object id="57" template="spike_cycle.tx" type="spike_trap" x="224" y="176"/>
-  <object id="58" template="spike_cycle.tx" type="spike_trap" x="144" y="64"/>
-  <object id="59" template="spike_cycle.tx" type="spike_trap" x="144" y="48"/>
-  <object id="60" template="spike_cycle.tx" type="spike_trap" x="256" y="48"/>
-  <object id="61" name="spawn_enemy" x="48" y="164">
+  <object id="62" template="spike_permanent.tx" type="spike_trap" x="192" y="32">
    <properties>
-    <property name="monster" value="TINY_ZOMBIE"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="62" name="spawn_enemy" x="136" y="88">
+  <object id="63" template="spike_permanent.tx" type="spike_trap" x="208" y="32">
    <properties>
-    <property name="monster" value="ORC_WARRIOR"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="63" name="spawn_enemy" x="136" y="132">
+  <object id="64" template="spike_permanent.tx" type="spike_trap" x="208" y="48">
    <properties>
-    <property name="monster" value="MASKED_ORC"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="64" name="spawn_enemy" x="178" y="180">
+  <object id="65" template="spike_permanent.tx" type="spike_trap" x="208" y="64">
    <properties>
-    <property name="monster" value="WOGOL"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="65" name="spawn_enemy" x="216" y="104">
+  <object id="67" template="spike_permanent.tx" type="spike_trap" x="176" y="64">
    <properties>
-    <property name="monster" value="DOC"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="66" name="spawn_enemy" x="304" y="64">
+  <object id="68" template="spike_permanent.tx" type="spike_trap" x="192" y="64">
    <properties>
-    <property name="monster" value="ORC_WARRIOR"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="67" name="spawn_enemy" x="304" y="152">
+  <object id="69" template="spike_permanent.tx" type="spike_trap" x="176" y="48">
    <properties>
-    <property name="monster" value="SKELET"/>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
+  </object>
+  <object id="71" template="spike_permanent.tx" type="spike_trap" x="128" y="64">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="72" template="spike_permanent.tx" type="spike_trap" x="145" y="64.5">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="73" template="spike_permanent.tx" type="spike_trap" x="257" y="48.5">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="74" template="spike_permanent.tx" type="spike_trap" x="224" y="176">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="75" template="spike_permanent.tx" type="spike_trap" x="193" y="160.5">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="76" template="spike_permanent.tx" type="spike_trap" x="161" y="160.5">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
+  </object>
+  <object id="77" template="spike_permanent.tx" type="spike_trap" x="128" y="192">
+   <properties>
+    <property name="group" value="r3_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+   </properties>
   </object>
  </objectgroup>
 </map>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="14" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="55">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="14" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="52">
  <tileset firstgid="1" source="floor_traps.tsx"/>
  <tileset firstgid="50" source="room_frame.tsx"/>
  <tileset firstgid="98" source="item.tsx"/>
@@ -52,57 +52,106 @@
  <objectgroup id="5" name="objects">
   <object id="5" name="chest_06" type="chest" gid="114" x="104.5" y="46.6667" width="16" height="16">
    <properties>
-    <property name="loot" type="int" value="0"/>
+    <property name="appear_on_clear" type="bool" value="false"/>
+    <property name="loot" value=""/>
    </properties>
   </object>
   <object id="6" name="fire_button_2" type="button" gid="29" x="192" y="128" width="16" height="16">
    <properties>
     <property name="action" value="disable"/>
-    <property name="group" value="fire_button"/>
+    <property name="group" value="r4_fire"/>
     <property name="require_all" type="bool" value="true"/>
-    <property name="target" value="fire_zone"/>
+    <property name="target" value="r4_fire"/>
    </properties>
   </object>
   <object id="7" name="fire_button_1" type="button" gid="31" x="16" y="128" width="16" height="16">
    <properties>
     <property name="action" value="disable"/>
-    <property name="group" value="fire_button"/>
+    <property name="group" value="r4_fire"/>
     <property name="require_all" type="bool" value="true"/>
-    <property name="target" value="fire_zone"/>
+    <property name="target" value="r4_fire"/>
    </properties>
   </object>
   <object id="8" name="spike_lever_01" type="lever" gid="38" x="16" y="48" width="16" height="16">
    <properties>
     <property name="action" value="disable"/>
-    <property name="group" value="spike_lever"/>
+    <property name="group" value="r4_lever"/>
     <property name="require_all" type="bool" value="true"/>
+    <property name="target" value="r4_spikes"/>
    </properties>
   </object>
   <object id="9" name="spike_lever_02" type="lever" gid="39" x="192" y="48" width="16" height="16">
    <properties>
     <property name="action" value="disable"/>
-    <property name="group" value="spike_lever"/>
+    <property name="group" value="r4_lever"/>
     <property name="require_all" type="bool" value="true"/>
+    <property name="target" value="r4_spikes"/>
    </properties>
+  </object>
+  <object id="12" name="spawn_enemy" x="196" y="144">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="15" name="spawn_enemy" x="33.5" y="143">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="16" name="spawn_enemy" x="67.5" y="41">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="18" name="spawn_enemy" x="32.5" y="79.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="19" name="spawn_enemy" x="166.5" y="42">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="20" name="spawn_enemy" x="203" y="87.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
   </object>
   <object id="22" name="pit_14" type="pit" x="128" y="64" width="16.3333" height="16.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="24" name="pit_13" type="pit" x="79.8333" y="63.5" width="16.3333" height="16.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="25" name="pit_16" type="pit" x="128" y="128" width="16.3333" height="16.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="26" name="pit_15" type="pit" x="80" y="128" width="16.3333" height="16.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="29" name="collision" x="5.5835" y="16.6667" width="211.833" height="14"/>
@@ -118,62 +167,44 @@
   <object id="39" name="collision" x="134.25" y="80.917" width="4.16667" height="46.166"/>
   <object id="40" name="collision" x="85.9167" y="144.584" width="4.16667" height="20.166"/>
   <object id="41" name="collision" x="133.917" y="144.584" width="4.16667" height="20.166"/>
-  <object id="42" template="fire_permanent.tx" type="fire_trap" x="110.667" y="80.6667"/>
-  <object id="43" template="spike_permanent.tx" type="spike_trap" x="96" y="64">
+  <object id="42" template="fire_permanent.tx" type="fire_trap" x="110.667" y="80.6667">
    <properties>
-    <property name="group" value="spike_lever"/>
+    <property name="group" value="r4_fire"/>
    </properties>
   </object>
-  <object id="44" template="spike_permanent.tx" type="spike_trap" x="112" y="64">
+  <object id="45" template="fire_permanent.tx" type="fire_trap" x="110.333" y="97">
    <properties>
-    <property name="group" value="spike_lever"/>
+    <property name="group" value="r4_fire"/>
    </properties>
   </object>
-  <object id="45" template="fire_permanent.tx" type="fire_trap" x="110.333" y="97"/>
-  <object id="46" template="fire_permanent.tx" type="fire_trap" x="113.667" y="97" rotation="-90"/>
-  <object id="47" template="fire_permanent.tx" type="fire_trap" x="114.333" y="112.667" rotation="-90"/>
+  <object id="46" template="fire_permanent.tx" type="fire_trap" x="113.667" y="97" rotation="-90" visible="1">
+   <properties>
+    <property name="group" value="r4_fire"/>
+   </properties>
+  </object>
+  <object id="47" template="fire_permanent.tx" type="fire_trap" x="114.333" y="112.667" rotation="-90">
+   <properties>
+    <property name="group" value="r4_fire"/>
+   </properties>
+  </object>
   <object id="48" name="door_south" x="89.6667" y="176" width="10.3333" height="44.3333" rotation="-90">
    <properties>
     <property name="direction" value="south"/>
     <property name="locked_until_clear" type="bool" value="false"/>
+    <property name="targetRoom" value="Map_04_parkour"/>
    </properties>
   </object>
-  <object id="49" name="spawn_enemy" x="32.5" y="79.5">
+  <object id="49" template="spike_permanent.tx" type="spike_trap" x="112" y="64">
    <properties>
-    <property name="monster" value="TINY_ZOMBIE"/>
+    <property name="group" value="r4_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
   </object>
-  <object id="50" name="spawn_enemy" x="33.5" y="143">
+  <object id="50" template="spike_permanent.tx" type="spike_trap" x="96" y="64">
    <properties>
-    <property name="monster" value="CHORT"/>
+    <property name="group" value="r4_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
    </properties>
-   <point/>
-  </object>
-  <object id="51" name="spawn_enemy" x="67.5" y="41">
-   <properties>
-    <property name="monster" value="MASKED_ORC"/>
-    <property name="variant" value="elite"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="52" name="spawn_enemy" x="166.5" y="42">
-   <properties>
-    <property name="monster" value="DOC"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="53" name="spawn_enemy" x="196" y="144">
-   <properties>
-    <property name="monster" value="IMP"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="54" name="spawn_enemy" x="203" y="87.5">
-   <properties>
-    <property name="monster" value="ORC_SHAMAN"/>
-   </properties>
-   <point/>
   </object>
  </objectgroup>
 </map>

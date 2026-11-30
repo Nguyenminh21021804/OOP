@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="63">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="62">
  <tileset firstgid="1" source="room_items.tsx"/>
  <tileset firstgid="101" source="room_frame.tsx"/>
  <tileset firstgid="149" source="item.tsx"/>
@@ -70,12 +70,14 @@
    <properties>
     <property name="direction" value="west"/>
     <property name="locked_until_clear" type="bool" value="false"/>
+    <property name="targetRoom" value="Map_04_parkour"/>
    </properties>
   </object>
   <object id="41" name="door_east" x="335.25" y="79.5833" width="10.5" height="32.1667">
    <properties>
     <property name="direction" value="east"/>
     <property name="locked_until_clear" type="bool" value="true"/>
+    <property name="targetRoom" value="Stage2_Map_01"/>
    </properties>
   </object>
   <object id="45" name="spawn_player" x="23" y="95.5">
@@ -87,33 +89,95 @@
   <object id="47" name="pit_09" type="pit" x="80.8333" y="48.3333" width="48.3333" height="47.6667">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="48" name="pit_10" type="pit" x="79.6667" y="128.333" width="48.6667" height="48">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="49" name="pit_11" type="pit" x="239.667" y="48.3333" width="48.3333" height="31.3333">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
   </object>
   <object id="50" name="pit_12" type="pit" x="240" y="128" width="48.6667" height="32">
    <properties>
     <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
    </properties>
+  </object>
+  <object id="52" name="spawn_enemy" x="147.333" y="168.667">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="53" name="spawn_enemy" x="226.667" y="179.333">
+   <properties>
+    <property name="delay" type="int" value="10"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="54" name="spawn_enemy" x="163.333" y="101">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="55" name="spawn_enemy" x="237.333" y="31.6667">
+   <properties>
+    <property name="delay" type="int" value="10"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="56" name="spawn_enemy" x="146" y="27.6667">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="57" name="spawn_enemy" x="306" y="63">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="58" name="spawn_enemy" x="308.667" y="174">
+   <properties>
+    <property name="delay" type="int" value="10"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="59" name="spawn_boss" x="216.333" y="105">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="boss"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="60" name="spawn_enemy" x="85" y="31">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
   </object>
   <object id="61" name="chest_04" type="chess" gid="173" x="171.333" y="62.3333" width="16" height="16">
    <properties>
-    <property name="loot" value="coin"/>
+    <property name="appear_on_clear" type="bool" value="true"/>
+    <property name="loot" value=""/>
    </properties>
-  </object>
-  <object id="62" name="spawn_boss" x="216.333" y="105">
-   <properties>
-    <property name="monster" value="BIG_DEMON"/>
-   </properties>
-   <point/>
   </object>
  </objectgroup>
 </map>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="134">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="108">
  <properties>
   <property name="Stage" type="int" value="1"/>
  </properties>
  <tileset firstgid="1" name="floor_traps" tilewidth="16" tileheight="16" tilecount="49" columns="7">
-  <image source="../0x72_DungeonTilesetII_v1.7/0x72_DungeonTilesetII_v1.7/atlas_floor-16x16.png" width="112" height="112"/>
+  <image source="../0x72_DungeonTilesetII_v1.7/atlas_floor-16x16.png" width="112" height="112"/>
  </tileset>
  <tileset firstgid="50" name="walls_decor" tilewidth="16" tileheight="16" tilecount="192" columns="24">
-  <image source="../0x72_DungeonTilesetII_v1.7/0x72_DungeonTilesetII_v1.7/atlas_walls_high-16x32.png" width="384" height="128"/>
+  <image source="../0x72_DungeonTilesetII_v1.7/atlas_walls_high-16x32.png" width="384" height="128"/>
   <tile id="11">
    <animation>
     <frame tileid="15" duration="100"/>
@@ -50,24 +50,25 @@
   </tile>
  </tileset>
  <tileset firstgid="242" name="room_frame" tilewidth="16" tileheight="16" tilecount="48" columns="12">
-  <image source="../0x72_DungeonTilesetII_v1.7/0x72_DungeonTilesetII_v1.7/atlas_walls_low-16x16.png" width="192" height="64"/>
+  <image source="../0x72_DungeonTilesetII_v1.7/atlas_walls_low-16x16.png" width="192" height="64"/>
  </tileset>
  <tileset firstgid="290" source="item.tsx"/>
  <tileset firstgid="382" source="floor_traps.tsx"/>
+ <tileset firstgid="431" source="walls_decor.tsx"/>
  <layer id="4" name="ground" width="22" height="13">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,40,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,41,
-0,40,3,9,10,3,2,2,1,1,2,8,9,8,1,3,1,8,9,2,1,41,
-0,40,8,9,2,10,2,2,1,8,1,15,16,8,9,10,3,15,16,1,3,41,
-0,40,8,3,3,10,8,9,8,1,3,2,2,1,3,10,3,0,9,3,3,41,
+0,40,3,9,10,275,275,2,1,1,2,8,9,8,1,3,275,275,9,2,1,41,
+0,40,8,9,2,275,275,2,1,8,1,15,16,8,9,10,275,275,16,1,3,41,
+0,40,8,3,3,275,275,9,8,1,3,2,2,1,3,10,275,275,9,3,3,41,
 0,40,2,3,9,10,15,16,1,3,1,1,2,3,9,10,3,9,9,10,1,41,
-0,1,1,2,9,2,2,1,2,8,9,1,3,2,3,10,8,9,9,9,8,1,
-0,1,2,8,9,2,1,8,1,8,3,2,1,15,9,10,1,9,3,9,10,1,
+0,1,1,2,9,2,2,1,2,8,9,1,3,2,3,10,8,9,9,9,8,41,
+0,1,2,8,9,2,1,8,1,8,3,2,1,15,9,10,1,9,3,9,10,41,
 0,40,2,2,9,3,2,1,2,1,2,1,15,16,9,15,8,9,8,9,1,41,
-0,40,8,9,3,2,1,2,2,2,1,2,2,1,1,1,15,16,3,9,3,41,
-0,40,15,16,1,1,3,9,8,9,1,3,3,3,9,3,8,1,2,1,3,41,
-0,40,2,2,3,3,1,2,15,16,1,1,1,8,9,10,8,1,3,1,1,41,
+0,40,8,9,3,275,275,2,2,2,1,2,2,1,1,1,275,275,3,9,3,41,
+0,40,15,16,1,275,275,9,8,9,1,3,3,3,9,3,275,275,2,1,3,41,
+0,40,2,2,3,275,275,2,15,16,1,1,1,8,9,10,275,275,3,1,1,41,
 0,40,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,41
 </data>
  </layer>
@@ -78,9 +79,9 @@
 0,74,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
 0,74,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
 0,122,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
-0,170,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,170,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,50,
+0,170,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
+0,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 0,122,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
 0,74,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
 0,122,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,122,
@@ -91,70 +92,193 @@
  <layer id="2" name="decor" width="22" height="13">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,62,115,0,0,0,0,113,113,0,0,0,0,0,0,0,0,62,0,0,
-0,0,0,86,139,275,275,0,0,137,137,0,0,0,0,0,275,275,0,86,0,0,
-0,0,0,110,37,275,275,185,0,0,0,0,0,185,37,0,275,275,0,0,0,0,
-0,0,0,0,0,275,275,209,0,0,0,0,0,209,0,0,275,0,0,0,0,0,
-0,0,0,0,0,0,0,233,0,0,0,0,0,233,0,0,0,0,0,0,0,0,
+0,0,0,158,0,302,0,0,0,326,0,0,0,326,0,0,0,302,0,158,0,0,
+0,0,0,182,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,182,0,0,
+0,0,0,110,37,0,0,185,0,0,0,0,0,185,37,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,209,0,0,0,0,0,209,0,0,0,0,0,0,0,0,
+0,0,297,0,0,0,0,233,0,0,0,0,0,233,0,0,0,0,0,0,297,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,185,0,0,0,0,0,185,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,209,0,0,0,0,0,209,0,0,0,0,0,0,0,0,
-0,0,0,0,0,275,275,233,0,0,0,0,0,233,0,0,275,275,0,0,0,0,
-0,0,0,0,37,275,275,0,0,0,0,0,0,0,0,0,275,275,0,0,0,0,
-0,0,0,0,0,275,275,0,0,0,0,0,0,0,0,0,275,275,0,0,0,0,
+0,0,297,0,0,0,0,209,0,0,0,0,0,209,0,0,0,0,0,0,297,0,
+0,0,0,0,0,0,0,233,0,0,0,0,0,233,0,0,0,0,0,0,0,0,
+0,0,0,0,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
  <objectgroup id="5" name="objects">
   <object id="2" name="collision" x="21" y="28.5" width="5" height="66.5"/>
-  <object id="3" name="collision" x="21" y="127" width="5.5" height="64.5"/>
-  <object id="4" name="collision" x="21" y="192.172" width="324.5" height="15.8278"/>
-  <object id="6" name="collision" x="341" y="128.5" width="6" height="63"/>
-  <object id="7" name="collision" x="341.5" y="29.5" width="5" height="65.5"/>
-  <object id="10" name="door_north" x="159.5" y="2" width="32.5" height="26.5">
-   <properties>
-    <property name="direction" value="north"/>
-    <property name="requires_key" type="bool" value="true"/>
-   </properties>
-  </object>
-  <object id="18" name="collision" x="21.5" y="12" width="136.5" height="18.5"/>
-  <object id="19" name="collision" x="193" y="12.5" width="153" height="17.5"/>
+  <object id="3" name="collision" x="21" y="127" width="5.5" height="67.6963"/>
+  <object id="4" name="collision" x="21" y="195.368" width="324.5" height="12.6315"/>
+  <object id="7" name="collision" x="341.5" y="29.5" width="5" height="178.5"/>
+  <object id="18" name="collision" x="21.5" y="12" width="323.884" height="18.5"/>
   <object id="25" name="door_west" x="18.5" y="96.5" width="8" height="29">
    <properties>
     <property name="direction" value="west"/>
     <property name="locked_until_clear" type="bool" value="false"/>
+    <property name="targetRoom" value="Stage2_Map_04"/>
    </properties>
   </object>
-  <object id="26" name="door_east" x="339.5" y="96.5" width="10.5" height="30.5">
-   <properties>
-    <property name="direction" value="east"/>
-    <property name="locked_until_clear" type="bool" value="true"/>
-   </properties>
-  </object>
-  <object id="43" name="collision" x="47.4661" y="29.5452" width="32.9357" height="17.9209"/>
+  <object id="43" name="collision" x="47.4661" y="29.5452" width="16.1551" height="17.9209"/>
   <object id="44" name="collision" x="304.171" y="28.5765" width="15.4991" height="17.9209"/>
-  <object id="45" name="collision" x="111.884" y="74.1053" width="16.4678" height="7.26522"/>
-  <object id="46" name="collision" x="207.785" y="75.074" width="15.9835" height="5.81218"/>
-  <object id="47" name="collision" x="111.4" y="139.008" width="16.4678" height="7.26522"/>
-  <object id="48" name="collision" x="208.27" y="138.524" width="15.9835" height="7.74957"/>
-  <object id="49" name="m2_5_pit_01" x="79.9174" y="29.5452" width="31.967" height="49.4035"/>
-  <object id="54" name="m2_5_pit_02" x="256" y="30.3333" width="32.3333" height="49"/>
-  <object id="55" name="m2_5_pit_03" x="79.3333" y="143" width="33.6667" height="49"/>
-  <object id="56" name="m2_5_pit_04" x="255.333" y="144" width="34" height="48.3333"/>
+  <object id="45" name="collision" x="111.884" y="64.1168" width="14.4701" height="17.2537"/>
+  <object id="49" name="m2_5_pit_01" x="79.9174" y="29.5452" width="31.967" height="49.4035">
+   <properties>
+    <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
+   </properties>
+  </object>
+  <object id="54" name="m2_5_pit_02" x="256" y="30.3333" width="32.3333" height="49">
+   <properties>
+    <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
+   </properties>
+  </object>
+  <object id="55" name="m2_5_pit_03" x="79.3333" y="144.199" width="33.6667" height="49">
+   <properties>
+    <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
+   </properties>
+  </object>
+  <object id="56" name="m2_5_pit_04" x="255.333" y="144" width="34" height="48.3333">
+   <properties>
+    <property name="damage" type="int" value="20"/>
+    <property name="respawn" value="spawn_player"/>
+   </properties>
+  </object>
   <object id="57" name="spawn_player" x="30.3333" y="107.333">
    <point/>
   </object>
-  <object id="78" name="spike_permanent" gid="406" x="272.333" y="96.6667" width="16" height="16"/>
-  <object id="79" name="spike_permanent" gid="406" x="272" y="112" width="16" height="16"/>
-  <object id="80" name="spike_permanent" gid="406" x="271.333" y="127.333" width="16" height="16"/>
-  <object id="81" name="spike_permanent" gid="406" x="271.333" y="143.333" width="16" height="16"/>
-  <object id="82" name="m2_5_potion_hp_01" gid="351" x="112.333" y="174.667" width="16" height="16"/>
-  <object id="83" name="m2_5_chest_01" gid="308" x="303.667" y="77.6667" width="16" height="16"/>
-  <object id="133" name="spawn_boss" x="224" y="106">
-   <properties>
-    <property name="monster" value="BIG_ZOMBIE"/>
-   </properties>
+  <object id="59" name="spawn_enemy" x="58.3017" y="66.0461">
    <point/>
+  </object>
+  <object id="60" name="spawn_enemy" x="143.307" y="155.123">
+   <point/>
+  </object>
+  <object id="62" name="spawn_enemy" x="170.651" y="82.5329">
+   <point/>
+  </object>
+  <object id="63" name="spawn_enemy" x="185.139" y="134.517">
+   <point/>
+  </object>
+  <object id="64" name="spawn_enemy" x="238.667" y="170.667">
+   <point/>
+  </object>
+  <object id="65" name="spawn_enemy" x="328.513" y="59.053">
+   <point/>
+  </object>
+  <object id="68" name="spawn_enemy" x="203.961" y="45.7328">
+   <point/>
+  </object>
+  <object id="69" name="spawn_enemy" x="246.265" y="65.943">
+   <point/>
+  </object>
+  <object id="70" name="spawn_boss" x="227" y="103.333">
+   <point/>
+  </object>
+  <object id="71" name="spawn_enemy" x="322.73" y="121.998">
+   <point/>
+  </object>
+  <object id="72" name="spawn_enemy" x="308.333" y="158.667">
+   <point/>
+  </object>
+  <object id="73" name="spawn_enemy" x="298.79" y="96.5431">
+   <point/>
+  </object>
+  <object id="74" name="spawn_enemy" x="324.982" y="188.205">
+   <point/>
+  </object>
+  <object id="75" name="spawn_enemy" x="55.8106" y="183.596">
+   <point/>
+  </object>
+  <object id="76" name="spawn_enemy" x="135.91" y="47.0418">
+   <point/>
+  </object>
+  <object id="77" name="spawn_enemy" x="123.933" y="109.062">
+   <point/>
+  </object>
+  <object id="84" name="collision" x="209.315" y="63.6897" width="14.4701" height="17.2537"/>
+  <object id="85" name="collision" x="208.516" y="129.614" width="14.4701" height="17.2537"/>
+  <object id="86" name="collision" x="112" y="128" width="14.4701" height="17.2537"/>
+  <object id="91" name="m2_5_chest_01" gid="306" x="304.439" y="79.1179" width="16" height="16">
+   <properties>
+    <property name="appear_on_clear" type="bool" value="true"/>
+    <property name="loot" value=""/>
+   </properties>
+  </object>
+  <object id="97" name="spike_permanent" gid="25" x="272" y="96" width="16" height="16">
+   <properties>
+    <property name="damage" type="int" value="5"/>
+    <property name="group" value="r5_m2_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="permanent"/>
+   </properties>
+  </object>
+  <object id="98" name="spike_permanent" gid="25" x="272" y="112" width="16" height="16">
+   <properties>
+    <property name="damage" type="int" value="5"/>
+    <property name="group" value="r5_m2_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="permanent"/>
+   </properties>
+  </object>
+  <object id="99" name="spike_permanent" gid="25" x="272" y="128" width="16" height="16">
+   <properties>
+    <property name="damage" type="int" value="5"/>
+    <property name="group" value="r5_m2_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="permanent"/>
+   </properties>
+  </object>
+  <object id="100" name="spike_permanent" gid="25" x="272" y="144" width="16" height="16">
+   <properties>
+    <property name="damage" type="int" value="5"/>
+    <property name="group" value="r5_m2_spikes"/>
+    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="permanent"/>
+   </properties>
+  </object>
+  <object id="101" name="potion_mp_m2_11" type="pickup" gid="342" x="65.1156" y="84.693" width="16" height="16">
+   <properties>
+    <property name="amount" type="int" value="20"/>
+    <property name="kind" value="mp"/>
+   </properties>
+  </object>
+  <object id="102" name="potion_mp_m2_12" type="pickup" gid="342" x="149.019" y="69.111" width="16" height="16">
+   <properties>
+    <property name="amount" type="int" value="20"/>
+    <property name="kind" value="mp"/>
+   </properties>
+  </object>
+  <object id="103" name="potion_mp_m2_13" type="pickup" gid="342" x="208.95" y="186.176" width="16" height="16">
+   <properties>
+    <property name="amount" type="int" value="20"/>
+    <property name="kind" value="mp"/>
+   </properties>
+  </object>
+  <object id="104" name="potion_hp_m2_10" type="pickup" gid="338" x="128.642" y="174.19" width="16" height="16">
+   <properties>
+    <property name="amount" value="20"/>
+    <property name="kind" value="hp"/>
+   </properties>
+  </object>
+  <object id="105" name="potion_hp_m2_11" type="pickup" gid="338" x="226.929" y="51.1318" width="16" height="16">
+   <properties>
+    <property name="amount" value="20"/>
+    <property name="kind" value="hp"/>
+   </properties>
+  </object>
+  <object id="106" name="potion_hp_m2_12" type="pickup" gid="338" x="288.857" y="63.5175" width="16" height="16">
+   <properties>
+    <property name="amount" value="20"/>
+    <property name="kind" value="hp"/>
+   </properties>
+  </object>
+  <object id="107" name="potion_hp_m2_13" type="pickup" gid="338" x="300.444" y="179.783" width="16" height="16">
+   <properties>
+    <property name="amount" value="20"/>
+    <property name="kind" value="hp"/>
+   </properties>
   </object>
  </objectgroup>
 </map>

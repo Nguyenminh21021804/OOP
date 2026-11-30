@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="138">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="22" height="13" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="42">
  <properties>
   <property name="Stage" type="int" value="1"/>
  </properties>
@@ -119,8 +119,43 @@
   <object id="10" name="door_north" x="159.5" y="2" width="32.5" height="26.5">
    <properties>
     <property name="direction" value="north"/>
-    <property name="requires_key" type="bool" value="true"/>
+    <property name="locked_until_clear" type="bool" value="true"/>
+    <property name="targetRoom" value="Map_01_challenge_room"/>
    </properties>
+  </object>
+  <object id="11" name="spawn_enemy" x="236" y="61">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="12" name="spawn_enemy" x="155" y="142.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="15" name="spawn_enemy" x="294.5" y="144.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="16" name="spawn_enemy" x="83.5" y="64">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+    <property name="enemyType" value="goblin"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="17" name="spawn_enemy" x="189" y="97.5">
+   <properties>
+    <property name="delay" type="int" value="0"/>
+   </properties>
+   <point/>
   </object>
   <object id="18" name="collision" x="21.5" y="12" width="136.5" height="18.5"/>
   <object id="19" name="collision" x="193" y="12.5" width="153" height="17.5"/>
@@ -138,6 +173,7 @@
    <properties>
     <property name="direction" value="east"/>
     <property name="locked_until_clear" type="bool" value="true"/>
+    <property name="targetRoom" value="Map_02_vuc_tham"/>
    </properties>
   </object>
   <object id="27" name="collision" x="304" y="30.5" width="15.5" height="13"/>
@@ -145,6 +181,7 @@
   <object id="29" name="collision" x="128" y="31.5" width="16" height="10"/>
   <object id="31" name="chest_01" type="chest" gid="306" x="160" y="110" width="16" height="16">
    <properties>
+    <property name="appear_on_clear" type="bool" value="true"/>
     <property name="loot" value="key"/>
    </properties>
   </object>
@@ -176,35 +213,5 @@
   <object id="39" name="collision" x="34.5" y="90.25" width="9" height="7.5"/>
   <object id="40" name="collision" x="323.5" y="89.75" width="9" height="7.5"/>
   <object id="41" name="collision" x="323.5" y="136.75" width="9" height="7.5"/>
-  <object id="133" name="spawn_enemy" x="155" y="62">
-   <properties>
-    <property name="monster" value="ORC_WARRIOR"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="134" name="spawn_enemy" x="195" y="64">
-   <properties>
-    <property name="monster" value="ORC_WARRIOR"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="135" name="spawn_enemy" x="155" y="138">
-   <properties>
-    <property name="monster" value="ZOMBIE"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="136" name="spawn_enemy" x="235" y="136">
-   <properties>
-    <property name="monster" value="ZOMBIE"/>
-   </properties>
-   <point/>
-  </object>
-  <object id="137" name="spawn_enemy" x="265" y="58">
-   <properties>
-    <property name="monster" value="SKELET"/>
-   </properties>
-   <point/>
-  </object>
  </objectgroup>
 </map>
