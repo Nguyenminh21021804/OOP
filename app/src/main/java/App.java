@@ -7,6 +7,7 @@ import screens.EndingScreen;
 import screens.GameSelection;
 import screens.HowToPlayScreen;
 import screens.MainMenuScreen;
+import screens.MusicManager;
 import screens.PlayScreen;
 import screens.SettingsScreen;
 
@@ -26,6 +27,7 @@ public class App {
         Game.screens().add(new CreditsScreen());
         Game.screens().add(new PlayScreen());
         Game.screens().add(new EndingScreen());
+        MusicManager.init();
 
         GameSelection.get().setOnStartGame(selection -> Game.screens().display(PlayScreen.NAME));
 
