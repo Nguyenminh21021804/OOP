@@ -350,7 +350,7 @@ public final class MapHazardLoader {
                         toIntArray(durList), flipH, flipV, rotation, damage, delayMs, true
                 );
                 env.add(trap);
-                result.traps.add(trap.getDamageBox());
+                result.traps.add(trap.getAvoidanceBox());
                 result.trapCount++;
                 continue;
             }
@@ -478,7 +478,7 @@ public final class MapHazardLoader {
                             toIntArray(durList), false, false, 0.0, DEFAULT_TRAP_DAMAGE, 0L, drawOverTile
                     );
                     env.add(trap);
-                    result.traps.add(trap.getDamageBox());
+                    result.traps.add(trap.getAvoidanceBox());
                     result.trapCount++;
                 }
             }
@@ -490,6 +490,9 @@ public final class MapHazardLoader {
     private static boolean isExplicitTrapObject(String s) {
         if (s == null || s.isEmpty()) return false;
         String low = s.toLowerCase(Locale.ROOT);
+        if (low.contains("lever") || low.contains("button")) {
+            return false;
+        }
         if (isDecorativeOrStructure(low) && !low.contains("trap") && !low.contains("spike") && !low.contains("peak")) {
             return false;
         }
@@ -986,10 +989,11 @@ public final class MapHazardLoader {
             if (!outFrames.isEmpty()) return;
         }
 
-        // Chỉ mở rộng frame kế tiếp TRONG CHÍNH TILESET CỦA MAP (khi dùng bẫy theo chu kỳ chưa gắn thẻ <animation>)
+        // Mở rộng các frame kế tiếp trong chính tileset của map cho bẫy chu kỳ hoặc bẫy lửa vĩnh viễn
         boolean isCycleTrap = (cycleTrapKind == FloorTrapEntity.TrapKind.SPIKE_CYCLE
                 || cycleTrapKind == FloorTrapEntity.TrapKind.FIRE_CYCLE);
-        if (isCycleTrap) {
+        boolean isPermFire = (cycleTrapKind == FloorTrapEntity.TrapKind.FIRE_PERMANENT);
+        if (isCycleTrap || isPermFire) {
             String path = ts.tileImagePaths.get(localId);
             if (path != null) {
                 String fileName = path.substring(path.lastIndexOf('/') + 1);
@@ -1015,8 +1019,13 @@ public final class MapHazardLoader {
                     }
                     if (siblings.size() > 1) {
                         siblings.sort(Comparator.comparingInt(Map.Entry::getKey));
-                        for (Map.Entry<Integer, BufferedImage> s : siblings) {
-                            outFrames.add(s.getValue());
+                        int startIdx = (isPermFire && siblings.size() >= 3) ? 1 : 0;
+                        for (int i = startIdx; i < siblings.size(); i++) {
+                            outFrames.add(siblings.get(i).getValue());
+                        }
+                        if (isPermFire && outFrames.size() >= 3) {
+                            // Thêm frame trung gian để ngọn lửa cháy bập bùng mượt liên tục
+                            outFrames.add(outFrames.get(outFrames.size() - 2));
                         }
                         return;
                     }

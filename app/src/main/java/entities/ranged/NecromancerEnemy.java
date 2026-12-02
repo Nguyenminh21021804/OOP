@@ -82,42 +82,37 @@ public class NecromancerEnemy extends RangedEnemy {
         boolean canSummonMore = getAliveMinionsCount() < maxSummons;
 
         if (getState() == State.COMBAT && cooldownElapsed && canSummonMore && target != null && !target.isDead()) {
-            summonMinion();
-            lastSummonTime = now;
+            if (summonMinion()) {
+                lastSummonTime = now;
+            }
         }
     }
 
     /**
-     * Triệu hồi một SkeletonEnemy tại vị trí hợp lệ (không kẹt tường) cạnh Necromancer.
+     * Triệu hồi một SkeletonEnemy tại vị trí hợp lệ (tránh tường, hố và bẫy sàn) cạnh Necromancer.
      */
-    private void summonMinion() {
-        if (Game.world().environment() == null) return;
+    private boolean summonMinion() {
+        if (Game.world().environment() == null) return false;
 
         SkeletonEnemy skeleton = new SkeletonEnemy();
-        level.RoomData room = level.RoomData.current();
         Point2D myFeet = getFeetCenter();
-        double spawnX = myFeet.getX();
-        double spawnY = myFeet.getY();
-
-        for (int attempt = 0; attempt < 6; attempt++) {
-            double offsetX = (Math.random() - 0.5) * 36;
-            double offsetY = (Math.random() - 0.5) * 36;
-            double cx = myFeet.getX() + offsetX;
-            double cy = myFeet.getY() + offsetY;
-            if (room == null || !room.blocks(new java.awt.geom.Rectangle2D.Double(cx - 5, cy - 3, 10, 6))) {
-                spawnX = cx;
-                spawnY = cy;
-                break;
-            }
+        Point2D safePos = Enemy.findSafeSummonFeet(
+                myFeet.getX(), myFeet.getY(),
+                skeleton.getFootWidth(), skeleton.getFootHeight(),
+                14.0, 42.0, 2.5
+        );
+        if (safePos == null) {
+            return false;
         }
 
-        skeleton.placeFeetAt(spawnX, spawnY);
+        skeleton.placeFeetAt(safePos.getX(), safePos.getY());
         int scaledHp = Math.max(12, Math.min(skeleton.getMaxHealth(), Math.max(12, this.getMaxHealth() / 2)));
         int scaledDmg = Math.max(1, Math.min(skeleton.getDamage(), this.getDamage()));
         skeleton.scaleForMap(scaledHp, scaledDmg);
 
         summonedMinions.add(skeleton);
         Game.world().environment().add(skeleton);
+        return true;
     }
 
     /**

@@ -19,8 +19,8 @@ import java.util.PriorityQueue;
  */
 public final class PathField {
 
-    private static final int CELL = 8;          // cạnh ô lưới (pixel)
-    private static final int LOOKAHEAD = 8;     // nhìn trước tối đa bao nhiêu ô để cắt góc
+    private static final int CELL = 4;          // cạnh ô lưới mịn (4px) giúp lọt khe 15-16px giữa các object
+    private static final int LOOKAHEAD = 14;    // nhìn trước tối đa bao nhiêu ô để cắt góc
     private static final float INF = Float.MAX_VALUE;
     private static final float DIAGONAL = 1.4142f;
 
@@ -140,7 +140,7 @@ public final class PathField {
         int cy = clampY((int) Math.floor(me.getY() / CELL));
         int cur = cy * cols + cx;
         if (!free[cur] || dist[cur] == INF) {
-            cur = nearestReachable(cx, cy, 3);   // đứng sát tường/bẫy làm ô hiện tại bị chặn: lấy ô gần nhất
+            cur = nearestReachable(cx, cy, 4);   // đứng sát tường/bẫy làm ô hiện tại bị chặn: lấy ô gần nhất
             if (cur < 0) {
                 return null;
             }
@@ -166,7 +166,17 @@ public final class PathField {
                 break;
             }
         }
-        return best < 0 ? null : new Point2D.Double(centerX(best), centerY(best));
+        if (best < 0) {
+            return null;
+        }
+        // Nếu đã đứng ngay sát tâm ô kế tiếp thì nhích thẳng tới bước tiếp theo nếu đường đi thông
+        if (Math.hypot(centerX(best) - me.getX(), centerY(best) - me.getY()) < 1.5) {
+            int ahead = bestNeighbor(best);
+            if (ahead >= 0 && room.isSafePath(me.getX(), me.getY(), centerX(ahead), centerY(ahead), footW, footH)) {
+                best = ahead;
+            }
+        }
+        return new Point2D.Double(centerX(best), centerY(best));
     }
 
     /** Ô kề có khoảng cách nhỏ nhất và nhỏ hơn ô hiện tại; -1 nếu không có. */

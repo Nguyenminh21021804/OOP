@@ -89,51 +89,56 @@ public class ShamanEnemy extends RangedEnemy implements IRenderable {
     }
 
     private Point2D pickSafeSummonPos() {
-        level.RoomData room = level.RoomData.current();
         Point2D myFeet = getFeetCenter();
-        double[] offsets = {36, -36, 26, -26, 0};
-        for (double ox : offsets) {
-            double sx = myFeet.getX() + ox;
-            double sy = myFeet.getY();
-            if (room == null || !room.blocks(new java.awt.geom.Rectangle2D.Double(sx - 6, sy - 4, 12, 8))) {
-                return new Point2D.Double(sx, sy);
-            }
-        }
-        return myFeet;
+        return Enemy.findSafeSummonFeet(myFeet.getX(), myFeet.getY(), 12.0, 8.0, 18.0, 42.0, 2.5);
     }
 
     /**
-     * Hoàn tất niệm chú: Triệu hồi Skeleton hoặc Doc nếu chưa đủ đệ tử,
-     * nếu đã đủ đệ tử thì phóng cầu lửa ma pháp tấn công mục tiêu.
+     * Hoàn tất niệm chú: Triệu hồi Skeleton hoặc Doc nếu chưa đủ đệ tử và tìm được ô an toàn,
+     * nếu đã đủ đệ tử hoặc xung quanh bị bẫy/hố bao vây thì phóng cầu lửa ma pháp tấn công mục tiêu.
      */
     private void finishCasting() {
         if (Game.world().environment() == null) return;
 
         if (summonedMinions.size() < maxMinions) {
             Enemy minion = random.nextBoolean() ? new SkeletonEnemy() : new DocEnemy();
-
-            Point2D spawnFeet = (targetSpawnPos != null) ? targetSpawnPos : getFeetCenter();
-            minion.placeFeetAt(spawnFeet.getX(), spawnFeet.getY());
-            minion.setTeam(TEAM_ENEMY);
-            int scaledHp = Math.max(12, Math.min(minion.getMaxHealth(), Math.max(12, this.getMaxHealth() / 2)));
-            int scaledDmg = Math.max(1, Math.min(minion.getDamage(), this.getDamage()));
-            minion.scaleForMap(scaledHp, scaledDmg);
-
-            summonedMinions.add(minion);
-            Game.world().environment().add(minion);
-        } else {
-            // Đã đủ đệ tử -> phóng đạn lửa ma pháp từ gậy phép vào mục tiêu
-            if (target != null && !target.isDead()) {
-                new Projectile(
-                        "fire-bullet",
-                        this.getCenter(),
-                        target.getCenter(),
-                        this.getProjectileSpeed(),
-                        this.getDamage(),
-                        TEAM_PLAYER,
-                        null
-                );
+            level.RoomData room = level.RoomData.current();
+            Point2D spawnFeet = targetSpawnPos;
+            double fw = minion.getFootWidth();
+            double fh = minion.getFootHeight();
+            if (spawnFeet != null && room != null && room.isHazardOrBlocked(
+                    new java.awt.geom.Rectangle2D.Double(spawnFeet.getX() - fw / 2.0 - 2.0,
+                            spawnFeet.getY() - fh / 2.0 - 2.0, fw + 4.0, fh + 4.0))) {
+                spawnFeet = null;
             }
+            if (spawnFeet == null) {
+                Point2D myFeet = getFeetCenter();
+                spawnFeet = Enemy.findSafeSummonFeet(myFeet.getX(), myFeet.getY(), fw, fh, 18.0, 42.0, 2.5);
+            }
+            if (spawnFeet != null) {
+                minion.placeFeetAt(spawnFeet.getX(), spawnFeet.getY());
+                minion.setTeam(TEAM_ENEMY);
+                int scaledHp = Math.max(12, Math.min(minion.getMaxHealth(), Math.max(12, this.getMaxHealth() / 2)));
+                int scaledDmg = Math.max(1, Math.min(minion.getDamage(), this.getDamage()));
+                minion.scaleForMap(scaledHp, scaledDmg);
+
+                summonedMinions.add(minion);
+                Game.world().environment().add(minion);
+                return;
+            }
+        }
+
+        // Đã đủ đệ tử hoặc không có vị trí an toàn -> phóng đạn lửa ma pháp từ gậy phép vào mục tiêu
+        if (target != null && !target.isDead()) {
+            new Projectile(
+                    "fire-bullet",
+                    this.getCenter(),
+                    target.getCenter(),
+                    this.getProjectileSpeed(),
+                    this.getDamage(),
+                    TEAM_PLAYER,
+                    null
+            );
         }
     }
 

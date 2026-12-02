@@ -246,20 +246,69 @@ public abstract class Enemy extends Creature implements IUpdateable {
     }
 
     private void moveByInternal(double dx, double dy, boolean avoidHazards) {
-        double nx = getX() + dx;
-        double ny = getY() + dy;
+        int steps = avoidHazards
+                ? Math.max(1, (int) Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2.5))
+                : 1;
+        double stepX = dx / steps;
+        double stepY = dy / steps;
         double prevX = getX();
         double prevY = getY();
-        if (canOccupyInternal(nx, ny, avoidHazards)) {
-            setLocation(nx, ny);
-        } else if (canOccupyInternal(nx, getY(), avoidHazards)) {      // trượt dọc theo tường/bẫy
-            setLocation(nx, getY());
-        } else if (canOccupyInternal(getX(), ny, avoidHazards)) {
-            setLocation(getX(), ny);
+        for (int i = 0; i < steps; i++) {
+            double curX = getX();
+            double curY = getY();
+            double nx = curX + stepX;
+            double ny = curY + stepY;
+            if (canOccupyInternal(nx, ny, avoidHazards)) {
+                setLocation(nx, ny);
+            } else if (Math.abs(stepX) > 1e-4 && canOccupyInternal(nx, curY, avoidHazards)) {      // trượt dọc theo tường/bẫy
+                setLocation(nx, curY);
+            } else if (Math.abs(stepY) > 1e-4 && canOccupyInternal(curX, ny, avoidHazards)) {
+                setLocation(curX, ny);
+            } else if (!tryCornerNudge(curX, curY, stepX, stepY, avoidHazards)) {
+                break;
+            }
         }
         if (Math.hypot(getX() - prevX, getY() - prevY) > 1e-4) {
             onMovedByStep();
         }
+    }
+
+    /** Khi vướng mép góc tường/object lúc đi gần như song song trục X hoặc Y, lách nhẹ vuông góc để trượt qua góc. */
+    private boolean tryCornerNudge(double curX, double curY, double stepX, double stepY, boolean avoidHazards) {
+        double ax = Math.abs(stepX);
+        double ay = Math.abs(stepY);
+        double nudge = Math.min(1.5, Math.max(ax, ay));
+        if (nudge < 0.05) {
+            return false;
+        }
+        if (ax >= ay) {
+            double[] signs = (stepY >= 0) ? new double[] {1.0, -1.0} : new double[] {-1.0, 1.0};
+            for (double s : signs) {
+                double ty = curY + s * nudge;
+                if (canOccupyInternal(curX + stepX, ty, avoidHazards)) {
+                    setLocation(curX + stepX, ty);
+                    return true;
+                }
+                if (canOccupyInternal(curX, ty, avoidHazards)) {
+                    setLocation(curX, ty);
+                    return true;
+                }
+            }
+        } else {
+            double[] signs = (stepX >= 0) ? new double[] {1.0, -1.0} : new double[] {-1.0, 1.0};
+            for (double s : signs) {
+                double tx = curX + s * nudge;
+                if (canOccupyInternal(tx, curY + stepY, avoidHazards)) {
+                    setLocation(tx, curY + stepY);
+                    return true;
+                }
+                if (canOccupyInternal(tx, curY, avoidHazards)) {
+                    setLocation(tx, curY);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Hook thông báo thực thể thực sự có dịch chuyển vị trí trong tick hiện tại. */
@@ -301,12 +350,87 @@ public abstract class Enemy extends Creature implements IUpdateable {
         if (room == null) {
             return true;
         }
-        // Nếu đang đứng trên vùng an toàn thì AI tuyệt đối không bước vào bẫy hoặc hố
-        if (!room.isHazard(footprintAt(getX(), getY()))) {
-            return !room.isHazard(footprintAt(x, y));
+        Rectangle2D nextFoot = footprintAt(x, y);
+        if (!room.isHazard(nextFoot)) {
+            return true;
         }
-        // Nếu chẳng may bị đẩy văng lên bẫy trước đó thì cho phép bước ra
-        return true;
+        Rectangle2D curFoot = footprintAt(getX(), getY());
+        if (!room.isHazard(curFoot)) {
+            return false;
+        }
+        // Nếu chẳng may đang chạm mép bẫy/hố thì chỉ cho phép dịch chuyển làm giảm phần giao nhau (thoát ra ngoài)
+        return hazardOverlapArea(room, nextFoot) < hazardOverlapArea(room, curFoot) - 1e-4;
+    }
+
+    private static double hazardOverlapArea(RoomData room, Rectangle2D foot) {
+        double area = 0.0;
+        for (Rectangle2D pit : room.getPits()) {
+            Rectangle2D inter = foot.createIntersection(pit);
+            if (!inter.isEmpty()) {
+                area += inter.getWidth() * inter.getHeight();
+            }
+        }
+        for (Rectangle2D trap : room.getTraps()) {
+            Rectangle2D inter = foot.createIntersection(trap);
+            if (!inter.isEmpty()) {
+                area += inter.getWidth() * inter.getHeight();
+            }
+        }
+        return area;
+    }
+
+    /**
+     * Tìm vị trí chân an toàn gần (originX, originY) để triệu hồi đệ tử:
+     * không chạm tường, không ra ngoài map, không đè lên hố/bẫy sàn.
+     *
+     * @return tọa độ tâm chân hợp lệ, hoặc null nếu không tìm được ô an toàn
+     */
+    public static Point2D findSafeSummonFeet(
+            double originX, double originY,
+            double footW, double footH,
+            double minRadius, double maxRadius, double pad
+    ) {
+        RoomData room = RoomData.current();
+        if (room == null) {
+            return new Point2D.Double(originX, originY);
+        }
+        double startAng = ThreadLocalRandom.current().nextDouble(0.0, Math.PI * 2.0);
+        int angleCount = 16;
+
+        // Ưu tiên vị trí có đường đi an toàn nối thẳng từ người triệu hồi
+        for (double r = Math.max(8.0, minRadius); r <= maxRadius; r += 8.0) {
+            for (int i = 0; i < angleCount; i++) {
+                double ang = startAng + (2.0 * Math.PI * i) / angleCount;
+                double cx = originX + Math.cos(ang) * r;
+                double cy = originY + Math.sin(ang) * r;
+                Rectangle2D box = new Rectangle2D.Double(
+                        cx - footW / 2.0 - pad, cy - footH / 2.0 - pad,
+                        footW + pad * 2.0, footH + pad * 2.0);
+                if (!room.isHazardOrBlocked(box) && room.isSafePath(originX, originY, cx, cy, footW, footH)) {
+                    return new Point2D.Double(cx, cy);
+                }
+            }
+        }
+
+        // Dự phòng: cho phép vị trí không cần isSafePath (vẫn tuyệt đối cấm tường/hố/bẫy)
+        for (double r = Math.max(8.0, minRadius); r <= maxRadius + 16.0; r += 8.0) {
+            for (int i = 0; i < angleCount; i++) {
+                double ang = startAng + (2.0 * Math.PI * i) / angleCount;
+                double cx = originX + Math.cos(ang) * r;
+                double cy = originY + Math.sin(ang) * r;
+                Rectangle2D box = new Rectangle2D.Double(
+                        cx - footW / 2.0 - pad, cy - footH / 2.0 - pad,
+                        footW + pad * 2.0, footH + pad * 2.0);
+                if (!room.isHazardOrBlocked(box)) {
+                    return new Point2D.Double(cx, cy);
+                }
+            }
+        }
+
+        Rectangle2D selfBox = new Rectangle2D.Double(
+                originX - footW / 2.0 - pad, originY - footH / 2.0 - pad,
+                footW + pad * 2.0, footH + pad * 2.0);
+        return !room.isHazardOrBlocked(selfBox) ? new Point2D.Double(originX, originY) : null;
     }
 
     private boolean canOccupyInternal(double x, double y, boolean avoidHazards) {
@@ -589,7 +713,7 @@ public abstract class Enemy extends Creature implements IUpdateable {
         double eased = 1.0 - (1.0 - t) * (1.0 - t);
         double delta = knockbackActiveDistance * eased - knockbackAppliedDist;
         if (delta > 0) {
-            moveBy(knockbackDirX * delta, knockbackDirY * delta);
+            moveByAi(knockbackDirX * delta, knockbackDirY * delta);
             knockbackAppliedDist += delta;
         }
         if (t >= 1.0) {
@@ -597,52 +721,12 @@ public abstract class Enemy extends Creature implements IUpdateable {
         }
     }
 
-    /** Quái và Boss khi bước vào bẫy hoặc hố sẽ bị bật ra ngoài mà không mất máu. */
+    /** Giữ tương thích chữ ký nếu có lớp ngoài gọi; quái hiện chủ động né hoàn toàn bẫy và hố. */
     public void bounceOutOfTrap(double trapCenterX, double trapCenterY) {
-        if (isDead()) {
-            return;
-        }
-        long now = Game.time().sinceGameStart();
-        if (now - lastTrapBounceTime < TRAP_BOUNCE_COOLDOWN_MS) {
-            return;
-        }
-        lastTrapBounceTime = now;
-        idleSpot = null;
-
-        Point2D foot = feetCenter();
-        double dx = foot.getX() - trapCenterX;
-        double dy = foot.getY() - trapCenterY;
-        double len = Math.hypot(dx, dy);
-        if (len < 1e-3) {
-            dx = facingLeft ? 1.0 : -1.0;
-            dy = 0.0;
-            len = 1.0;
-        }
-        knockbackDirX = dx / len;
-        knockbackDirY = dy / len;
-        knockbackBeginTime = now;
-        knockbackActiveDistance = TRAP_BOUNCE_DISTANCE;
-        knockbackAppliedDist = 0;
-
-        onTrapBounce(now);
     }
 
     /** Hook cho lớp con (ví dụ Boss ngắt đòn lao khi vướng bẫy). */
     protected void onTrapBounce(long now) {
-    }
-
-    private void checkTrapPits() {
-        RoomData room = RoomData.current();
-        if (room == null) {
-            return;
-        }
-        Rectangle2D foot = getFootBox();
-        for (Rectangle2D pit : room.getPits()) {
-            if (pit.intersects(foot)) {
-                bounceOutOfTrap(pit.getCenterX(), pit.getCenterY());
-                break;
-            }
-        }
     }
 
     // =====================================================================
@@ -774,8 +858,6 @@ public abstract class Enemy extends Creature implements IUpdateable {
         applyKnockback(now);   // đẩy lùi chạy độc lập với trạng thái
 
         updateAI();            // logic riêng của từng loại quái
-
-        checkTrapPits();       // bước vào hố/bẫy trên map -> bật ra không mất máu
 
         if (usesBaseIdlePatrol() && !hasValidTarget()) {
             idleBehavior(now);   // chưa có mục tiêu: đi tuần quanh nhà

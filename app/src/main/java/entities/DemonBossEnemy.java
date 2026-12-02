@@ -487,16 +487,27 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
         if (mapScaleMode) {
             imp.scaleForMap(10, 1);
         }
+        Point2D bossFeet = getFeetCenter();
         double sx = getCenter().getX() + offsetX;
-        double sy = getFeetCenter().getY();
-        imp.placeFeetAt(sx, sy);
-        if (level.RoomData.current() != null) {
+        double sy = bossFeet.getY();
+        level.RoomData room = level.RoomData.current();
+        if (room != null) {
+            double fw = imp.getFootWidth();
+            double fh = imp.getFootHeight();
             Rectangle2D r = new Rectangle2D.Double(
-                    sx - imp.getFootWidth() / 2.0, sy - imp.getFootHeight() / 2.0,
-                    imp.getFootWidth(), imp.getFootHeight());
-            if (level.RoomData.current().isHazardOrBlocked(r)) {
-                imp.placeFeetAt(getFeetCenter().getX(), sy);
+                    sx - fw / 2.0 - 2.0, sy - fh / 2.0 - 2.0,
+                    fw + 4.0, fh + 4.0);
+            if (!room.isHazardOrBlocked(r) && room.isSafePath(bossFeet.getX(), bossFeet.getY(), sx, sy, fw, fh)) {
+                imp.placeFeetAt(sx, sy);
+            } else {
+                Point2D safe = Enemy.findSafeSummonFeet(bossFeet.getX(), bossFeet.getY(), fw, fh, 16.0, 48.0, 2.0);
+                if (safe == null) {
+                    return;
+                }
+                imp.placeFeetAt(safe.getX(), safe.getY());
             }
+        } else {
+            imp.placeFeetAt(sx, sy);
         }
         imp.setTeam(TEAM_ENEMY);
         Game.world().environment().add(imp);
@@ -646,24 +657,33 @@ public class DemonBossEnemy extends Enemy implements IRenderable, PlayableBoss {
             step = remainingDist;
         }
 
-        double nextX = getX() + chargeDirX * step;
-        double nextY = getY() + chargeDirY * step;
-
-        // KIỂM TRA ĐÂM VÀO TƯỜNG, CỬA ĐÓNG HOẶC RÌA MAP (BONK MECHANIC)
         boolean hasRoom = (level.RoomData.current() != null);
-        boolean hitWall = !canOccupy(nextX, nextY)
-                || WallRayHelper.isPointBlocked(nextX + getWidth() / 2.0, nextY + getHeight() - 6.0, 4.0)
-                || (!hasRoom && (nextX <= 32 || nextX >= 960 || nextY <= 32 || nextY >= 520));
-        if (hitWall) {
-            // ĐẬP ĐẦU VÀO TƯỜNG -> BỊ CHOÁNG (STUNNED) TRONG 2.5 GIÂY!
-            this.bossState = BossActionState.BONK_STUNNED;
-            this.stunEndTime = now + 2500; // Choáng 2.5s
-            this.stateStartTime = now;
-            recordAttack();
-            return;
-        }
+        int subSteps = Math.max(1, (int) Math.ceil(step / 3.0));
+        double subStep = step / subSteps;
+        for (int i = 0; i < subSteps; i++) {
+            double nextX = getX() + chargeDirX * subStep;
+            double nextY = getY() + chargeDirY * subStep;
 
-        setLocation(nextX, nextY);
+            // KIỂM TRA ĐÂM VÀO TƯỜNG, CỬA ĐÓNG HOẶC RÌA MAP (BONK MECHANIC)
+            boolean hitWall = !canOccupy(nextX, nextY)
+                    || WallRayHelper.isPointBlocked(nextX + getWidth() / 2.0, nextY + getHeight() - 6.0, 4.0)
+                    || (!hasRoom && (nextX <= 32 || nextX >= 960 || nextY <= 32 || nextY >= 520));
+            if (hitWall) {
+                // ĐẬP ĐẦU VÀO TƯỜNG -> BỊ CHOÁNG (STUNNED) TRONG 2.5 GIÂY!
+                this.bossState = BossActionState.BONK_STUNNED;
+                this.stunEndTime = now + 2500; // Choáng 2.5s
+                this.stateStartTime = now;
+                recordAttack();
+                return;
+            }
+            if (hasRoom && !canOccupySafely(nextX, nextY)) {
+                // Dừng lại trước mép bẫy / hố thay vì lao vào bên trong
+                this.bossState = BossActionState.CHASE;
+                recordAttack();
+                return;
+            }
+            setLocation(nextX, nextY);
+        }
 
         // Kiểm tra húc trúng mục tiêu
         if (Game.world().environment() != null) {

@@ -3,11 +3,8 @@ package traps;
 import de.gurkenlabs.litiengine.Game;
 import de.gurkenlabs.litiengine.IUpdateable;
 import de.gurkenlabs.litiengine.entities.Entity;
-import de.gurkenlabs.litiengine.entities.ICombatEntity;
-import de.gurkenlabs.litiengine.environment.Environment;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.RenderType;
-import entities.Enemy;
 import player.Player;
 
 import java.awt.Color;
@@ -19,19 +16,11 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.List;
 
 public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable {
 
     private static final Color DEBUG_DANGER_COLOR = new Color(255, 65, 50, 230);
     private static final Color DEBUG_SAFE_COLOR = new Color(150, 150, 165, 160);
-
-    // Cache danh sách Enemy còn sống theo từng tick để 65+ bẫy trong phòng không quét lại getCombatEntities()
-    private static final List<Enemy> TICK_ENEMIES = new ArrayList<>(32);
-    private static Environment cachedEnemyEnv = null;
-    private static long cachedEnemyTick = Long.MIN_VALUE;
-    private static long cachedEnemyWallMs = Long.MIN_VALUE;
 
     public enum TrapKind {
         SPIKE_CYCLE,
@@ -270,39 +259,6 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
                 player.hitByTrap(damage, damageCenterX, damageCenterY);
             }
         }
-
-        // Quái và Boss bước vào bẫy đang kích hoạt sẽ bị bật ra ngoài nhưng không mất máu
-        Environment env = Game.world().environment();
-        if (env != null) {
-            List<Enemy> enemies = getLivingEnemiesForTick(env);
-            for (int i = 0, n = enemies.size(); i < n; i++) {
-                Enemy enemy = enemies.get(i);
-                if (enemy.isDead()) continue;
-                Rectangle2D foot = enemy.getFootBox();
-                if (foot != null && cachedDamageBounds.intersects(foot)
-                        && (simpleAxisAligned || cachedDamageShape.intersects(foot))) {
-                    enemy.bounceOutOfTrap(damageCenterX, damageCenterY);
-                }
-            }
-        }
-    }
-
-    private static List<Enemy> getLivingEnemiesForTick(Environment env) {
-        long tick = (Game.loop() != null) ? Game.loop().getTicks() : -1L;
-        long nowMs = System.currentTimeMillis();
-        if (tick > 0 && env == cachedEnemyEnv && tick == cachedEnemyTick && (nowMs - cachedEnemyWallMs) < 16L) {
-            return TICK_ENEMIES;
-        }
-        TICK_ENEMIES.clear();
-        for (ICombatEntity entity : env.getCombatEntities()) {
-            if (entity instanceof Enemy enemy && !enemy.isDead()) {
-                TICK_ENEMIES.add(enemy);
-            }
-        }
-        cachedEnemyEnv = env;
-        cachedEnemyTick = tick;
-        cachedEnemyWallMs = nowMs;
-        return TICK_ENEMIES;
     }
 
     private AffineTransform buildTransform(double txX, double txY) {
@@ -330,6 +286,16 @@ public class FloorTrapEntity extends Entity implements IUpdateable, IRenderable 
 
     public Rectangle2D getDamageBox() {
         return cachedDamageBounds;
+    }
+
+    /** Khung tránh bẫy dành cho quái (lớn hơn damageBox để không giẫm bẫy nhưng vẫn lọt khe hành lang 1 ô). */
+    public Rectangle2D getAvoidanceBox() {
+        double padX = worldW * 0.08;
+        double padY = worldH * 0.08;
+        double bw = Math.max(4.0, worldW - padX * 2.0);
+        double bh = Math.max(4.0, worldH - padY * 2.0);
+        Rectangle2D local = new Rectangle2D.Double(-bw / 2.0, -bh / 2.0, bw, bh);
+        return buildTransform(anchorX, anchorY).createTransformedShape(local).getBounds2D();
     }
 
     @Override

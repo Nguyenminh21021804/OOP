@@ -618,19 +618,30 @@ public class ZombieBossEnemy extends Enemy implements IRenderable, PlayableBoss 
 
     private void spawnPhase2Minion(double offsetX) {
         entities.ranged.IceZombieEnemy minion = new entities.ranged.IceZombieEnemy();
+        level.RoomData room = level.RoomData.current();
         if (mapScaleMode) {
             minion.scaleForMap(16, 1);
+        }
+        if (room != null) {
+            Point2D bossFeet = getFeetCenter();
             double sx = getCenter().getX() + offsetX;
-            double sy = getFeetCenter().getY();
-            minion.placeFeetAt(sx, sy);
-            if (level.RoomData.current() != null) {
-                java.awt.geom.Rectangle2D r = new java.awt.geom.Rectangle2D.Double(
-                        sx - minion.getFootWidth() / 2.0, sy - minion.getFootHeight() / 2.0,
-                        minion.getFootWidth(), minion.getFootHeight());
-                if (level.RoomData.current().isHazardOrBlocked(r)) {
-                    minion.placeFeetAt(getFeetCenter().getX(), sy);
+            double sy = bossFeet.getY();
+            double fw = minion.getFootWidth();
+            double fh = minion.getFootHeight();
+            java.awt.geom.Rectangle2D r = new java.awt.geom.Rectangle2D.Double(
+                    sx - fw / 2.0 - 2.0, sy - fh / 2.0 - 2.0,
+                    fw + 4.0, fh + 4.0);
+            if (!room.isHazardOrBlocked(r) && room.isSafePath(bossFeet.getX(), bossFeet.getY(), sx, sy, fw, fh)) {
+                minion.placeFeetAt(sx, sy);
+            } else {
+                Point2D safe = Enemy.findSafeSummonFeet(bossFeet.getX(), bossFeet.getY(), fw, fh, 16.0, 48.0, 2.0);
+                if (safe == null) {
+                    return;
                 }
+                minion.placeFeetAt(safe.getX(), safe.getY());
             }
+        } else if (mapScaleMode) {
+            minion.placeFeetAt(getCenter().getX() + offsetX, getFeetCenter().getY());
         } else {
             minion.setLocation(getX() + offsetX, getY());
         }

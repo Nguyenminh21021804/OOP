@@ -15,6 +15,7 @@ import de.gurkenlabs.litiengine.entities.MovementInfo;
 import de.gurkenlabs.litiengine.environment.Environment;
 import de.gurkenlabs.litiengine.graphics.IRenderable;
 import de.gurkenlabs.litiengine.graphics.animation.Animation;
+import level.RoomData;
 import weapons.Bow;
 import weapons.Spear;
 import weapons.Staff;
@@ -570,12 +571,70 @@ public class Player extends Creature implements IUpdateable, IRenderable {
     }
 
     private void moveByPhysics(double dx, double dy) {
-        if (dx != 0) {
-            Game.physics().move(this, new Point2D.Double(getX() + dx, getY()));
+        double maxAxis = Math.max(Math.abs(dx), Math.abs(dy));
+        if (maxAxis <= 1e-6) {
+            return;
         }
-        if (dy != 0) {
-            Game.physics().move(this, new Point2D.Double(getX(), getY() + dy));
+        // Chia nhỏ từng bước <= 1.5px để khi đứng sát tường và dash không bao giờ xuyên tường mỏng (5px) hoặc bay khỏi map
+        int steps = Math.max(1, (int) Math.ceil(maxAxis / 1.5));
+        double stepX = dx / steps;
+        double stepY = dy / steps;
+
+        for (int i = 0; i < steps; i++) {
+            if (Math.abs(stepX) > 1e-6 && !stepAxisSafely(stepX, true)) {
+                stepX = 0.0;
+            }
+            if (Math.abs(stepY) > 1e-6 && !stepAxisSafely(stepY, false)) {
+                stepY = 0.0;
+            }
+            if (stepX == 0.0 && stepY == 0.0) {
+                break;
+            }
         }
+    }
+
+    private boolean stepAxisSafely(double delta, boolean horizontal) {
+        double curX = getX();
+        double curY = getY();
+        double targetX = horizontal ? (curX + delta) : curX;
+        double targetY = horizontal ? curY : (curY + delta);
+
+        RoomData room = RoomData.current();
+        Rectangle2D curFoot = hitbox.getFootBox();
+        boolean curBlocked = (room != null && curFoot != null && room.blocks(curFoot));
+
+        if (room != null) {
+            double fw = (curFoot != null) ? curFoot.getWidth() : getCollisionBoxWidth();
+            double fh = (curFoot != null) ? curFoot.getHeight() : getCollisionBoxHeight();
+            double footOffX = (curFoot != null) ? (curFoot.getX() - curX) : (getWidth() - fw) / 2.0;
+            double footOffY = (curFoot != null) ? (curFoot.getY() - curY) : (getHeight() - fh);
+            Rectangle2D nextFoot = new Rectangle2D.Double(targetX + footOffX, targetY + footOffY, fw, fh);
+
+            if (!curBlocked && room.blocks(nextFoot)) {
+                return false;
+            }
+            if (curBlocked) {
+                if (horizontal && ((targetX + footOffX < 0 && delta < 0)
+                        || (targetX + footOffX + fw > room.getWidthPx() && delta > 0))) {
+                    return false;
+                }
+                if (!horizontal && ((targetY + footOffY < 0 && delta < 0)
+                        || (targetY + footOffY + fh > room.getHeightPx() && delta > 0))) {
+                    return false;
+                }
+            }
+        }
+
+        Game.physics().move(this, new Point2D.Double(targetX, targetY));
+
+        if (room != null && !curBlocked) {
+            Rectangle2D afterFoot = hitbox.getFootBox();
+            if (afterFoot != null && room.blocks(afterFoot)) {
+                setLocation(curX, curY);
+                return false;
+            }
+        }
+        return Math.hypot(getX() - curX, getY() - curY) > 1e-4;
     }
 
     // ==================== HÀNH ĐỘNG & CHỈ SỐ ====================
