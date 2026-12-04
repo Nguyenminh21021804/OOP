@@ -189,13 +189,13 @@
   <object id="43" name="pit_02" type="pit" x="160" y="80" width="32" height="64">
    <properties>
     <property name="damage" type="int" value="20"/>
-    <property name="respawn" value="spawn_player"/>
+    <property name="mode" value="cycle"/>
    </properties>
   </object>
   <object id="44" name="pit_03" type="pit" x="240" y="48" width="32" height="112">
    <properties>
     <property name="damage" type="int" value="20"/>
-    <property name="respawn" value="spawn_player"/>
+    <property name="mode" value="cycle"/>
    </properties>
   </object>
   <object id="45" name="spawn_player" x="23" y="95.5">
@@ -207,91 +207,121 @@
   <object id="61" template="spike_permanent.tx" type="spike_trap" x="176" y="32">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="62" template="spike_permanent.tx" type="spike_trap" x="192" y="32">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="63" template="spike_permanent.tx" type="spike_trap" x="208" y="32">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="64" template="spike_permanent.tx" type="spike_trap" x="208" y="48">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="65" template="spike_permanent.tx" type="spike_trap" x="208" y="64">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="67" template="spike_permanent.tx" type="spike_trap" x="176" y="64">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="68" template="spike_permanent.tx" type="spike_trap" x="192" y="64">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="69" template="spike_permanent.tx" type="spike_trap" x="176" y="48">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="71" template="spike_permanent.tx" type="spike_trap" x="128" y="64">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="72" template="spike_permanent.tx" type="spike_trap" x="145" y="64.5">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="73" template="spike_permanent.tx" type="spike_trap" x="257" y="48.5">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="74" template="spike_permanent.tx" type="spike_trap" x="224" y="176">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="75" template="spike_permanent.tx" type="spike_trap" x="193" y="160.5">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="76" template="spike_permanent.tx" type="spike_trap" x="161" y="160.5">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="77" template="spike_permanent.tx" type="spike_trap" x="128" y="192">
    <properties>
     <property name="group" value="r3_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
  </objectgroup>

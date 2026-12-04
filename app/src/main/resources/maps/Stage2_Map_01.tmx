@@ -5,6 +5,15 @@
  </properties>
  <tileset firstgid="1" name="floor_traps" tilewidth="16" tileheight="16" tilecount="49" columns="7">
   <image source="../0x72_DungeonTilesetII_v1.7/atlas_floor-16x16.png" width="112" height="112"/>
+  <tile id="24">
+   <animation>
+    <frame tileid="21" duration="1500"/>
+    <frame tileid="22" duration="300"/>
+    <frame tileid="23" duration="300"/>
+    <frame tileid="24" duration="300"/>
+    <frame tileid="23" duration="100"/>
+   </animation>
+  </tile>
  </tileset>
  <tileset firstgid="50" name="walls_decor" tilewidth="16" tileheight="16" tilecount="192" columns="24">
   <image source="../0x72_DungeonTilesetII_v1.7/atlas_walls_high-16x32.png" width="384" height="128"/>
@@ -173,48 +182,54 @@
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="101" name="spike_permanent" gid="25" x="176.273" y="112.455" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="102" name="spike_permanent" gid="25" x="176" y="95.5455" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="103" name="spike_permanent" gid="25" x="160.333" y="111.333" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="104" name="spike_permanent" gid="25" x="175.364" y="78.7879" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="105" name="spike_permanent" gid="25" x="160.333" y="95" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r2_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="106" name="collision" x="62.2184" y="30.2553" width="17" height="17"/>
@@ -235,16 +250,18 @@
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r1_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="114" name="spike_permanent" gid="25" x="288" y="127.667" width="16" height="16">
    <properties>
     <property name="damage" type="int" value="5"/>
     <property name="group" value="r1_m2_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
-    <property name="mode" value="permanent"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="115" name="potion_hp_m2_01" type="pickup" gid="338" x="82.2405" y="167.407" width="16" height="16">

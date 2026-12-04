@@ -179,19 +179,25 @@
   <object id="43" template="spike_permanent.tx" type="spike_trap" x="160" y="112">
    <properties>
     <property name="group" value="r4_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="44" template="spike_permanent.tx" type="spike_trap" x="96" y="80">
    <properties>
     <property name="group" value="r4_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="45" template="spike_permanent.tx" type="spike_trap" x="208" y="144">
    <properties>
     <property name="group" value="r4_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="46" name="door_north" x="144.083" y="5.41667" width="32.5" height="26.5">

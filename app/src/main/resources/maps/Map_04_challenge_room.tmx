@@ -197,13 +197,17 @@
   <object id="49" template="spike_permanent.tx" type="spike_trap" x="112" y="64">
    <properties>
     <property name="group" value="r4_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
   <object id="50" template="spike_permanent.tx" type="spike_trap" x="96" y="64">
    <properties>
     <property name="group" value="r4_spikes"/>
-    <property name="hit_cooldown_ms" type="int" value="1000"/>
+    <property name="mode" value="cycle"/>
+    <property name="off_ms" type="int" value="1500"/>
+    <property name="on_ms" type="int" value="1500"/>
    </properties>
   </object>
  </objectgroup>
