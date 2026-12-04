@@ -538,7 +538,8 @@ public final class MapHazardLoader {
         if (combined.contains("fire") || combined.contains("flame") || combined.contains("lua")) {
             return permanent ? FloorTrapEntity.TrapKind.FIRE_PERMANENT : FloorTrapEntity.TrapKind.FIRE_CYCLE;
         }
-        return permanent ? FloorTrapEntity.TrapKind.SPIKE_PERMANENT : FloorTrapEntity.TrapKind.SPIKE_CYCLE;
+        // Bẫy gai trên toàn bộ map đều hoạt động theo chu kỳ nhô lên - thụt xuống
+        return FloorTrapEntity.TrapKind.SPIKE_CYCLE;
     }
 
     private static long parseDelayMs(Map<String, String> props) {
@@ -1019,6 +1020,11 @@ public final class MapHazardLoader {
                     }
                     if (siblings.size() > 1) {
                         siblings.sort(Comparator.comparingInt(Map.Entry::getKey));
+                        if (cycleTrapKind == FloorTrapEntity.TrapKind.SPIKE_CYCLE && siblings.size() >= 3) {
+                            // Chu kỳ ping-pong mượt để bẫy gai nhô lên rồi thụt xuống
+                            addPingPongCycle(siblings, outFrames, outDurs);
+                            return;
+                        }
                         int startIdx = (isPermFire && siblings.size() >= 3) ? 1 : 0;
                         for (int i = startIdx; i < siblings.size(); i++) {
                             outFrames.add(siblings.get(i).getValue());
@@ -1030,12 +1036,44 @@ public final class MapHazardLoader {
                         return;
                     }
                 }
+            } else if (cycleTrapKind == FloorTrapEntity.TrapKind.SPIKE_CYCLE
+                    && ts.atlasImage != null
+                    && ts.columns >= 4
+                    && localId >= 21 && localId <= 24) {
+                // Atlas floor_traps.tsx (Stage 2): các tile 21..24 là chuỗi gai thụt -> nhô lên
+                List<Map.Entry<Integer, BufferedImage>> rowSpikes = new ArrayList<>(4);
+                for (int id = 21; id <= 24; id++) {
+                    BufferedImage img = getTileFromData(ts, id);
+                    if (img != null) {
+                        rowSpikes.add(Map.entry(id, img));
+                    }
+                }
+                if (rowSpikes.size() >= 3) {
+                    addPingPongCycle(rowSpikes, outFrames, outDurs);
+                    return;
+                }
             }
         }
 
         BufferedImage single = getTileFromData(ts, localId);
         if (single != null) {
             outFrames.add(single);
+        }
+    }
+
+    private static void addPingPongCycle(
+            List<Map.Entry<Integer, BufferedImage>> ordered,
+            List<BufferedImage> outFrames,
+            List<Integer> outDurs
+    ) {
+        int n = ordered.size();
+        for (int i = 0; i < n; i++) {
+            outFrames.add(ordered.get(i).getValue());
+            outDurs.add((i == 0 || i == n - 1) ? 1050 : 90);
+        }
+        for (int i = n - 2; i >= 1; i--) {
+            outFrames.add(ordered.get(i).getValue());
+            outDurs.add(90);
         }
     }
 
